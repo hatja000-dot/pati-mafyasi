@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PATİ MAFYASI — Ca$h 'n Guns 2. Edisyon</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- ============================================================ -->
+    <!-- HOME SCREEN (Create / Join Room)                              -->
+    <!-- ============================================================ -->
+    <section id="view-home" class="view active">
+      <div class="home-shell">
+        <header class="brand-header">
+          <div class="brand-badge">CA$H 'N GUNS • 2. EDİSYON KURALLARI</div>
+          <h1 class="brand-title">PATİ MAFYASI</h1>
+          <p class="brand-subtitle">
+            Büyük soygun bitti. 8 tur, 64 ganimet kartı, 3 dolu mermi, 5 blöf.
+            Silahını doğrult, cesaretini test et, masadan en zengin kedi olarak kalk!
+          </p>
+        </header>
+
+        <div class="home-grid">
+          <div class="panel home-card">
+            <h2>🐾 Kedi Karakterini Seç</h2>
+            <div class="form-group">
+              <label for="input-name">Çete Lakabın</label>
+              <input id="input-name" type="text" maxlength="18" placeholder="Örn: Don Bıyık" autocomplete="off" />
+            </div>
+            <div id="home-avatar-picker" class="avatar-grid"></div>
+          </div>
+
+          <div class="panel home-card">
+            <h2>🎲 Masaya Otur</h2>
+            <div class="home-action-box">
+              <h3>Yeni Oda Kur</h3>
+              <p class="muted">4–8 oyuncu için oda aç, arkadaşlarını kodla davet et veya boş yerlere akıllı bot ekle.</p>
+              <button id="btn-create-room" class="btn btn-gold btn-lg full-width">
+                👑 Yeni Soygun Odası Kur
+              </button>
+            </div>
+
+            <div class="divider"><span>VEYA</span></div>
+
+            <div class="home-action-box">
+              <h3>Odaya Katıl</h3>
+              <div class="join-row">
+                <input id="input-room-code" type="text" maxlength="6" placeholder="ODA KODU (ÖRN: K7P4)" class="code-input" />
+                <button id="btn-join-room" class="btn btn-emerald">Katıl</button>
+              </div>
+            </div>
+
+            <div class="home-footer-links">
+              <button id="btn-open-rules-home" class="btn btn-ghost full-width">
+                📖 Kural Kitabı & 16 Özel Güç
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- LOBBY SCREEN                                                  -->
+    <!-- ============================================================ -->
+    <section id="view-lobby" class="view">
+      <div class="lobby-shell">
+        <div class="lobby-top">
+          <div>
+            <div class="brand-badge">SOYGUN LOBİSİ</div>
+            <h1 class="lobby-title">PATİ MAFYASI</h1>
+          </div>
+          <div class="room-code-card">
+            <span class="muted small">ODA KODU</span>
+            <div id="lobby-room-code" class="room-code-big">----</div>
+            <button id="btn-copy-invite" class="btn btn-sm btn-gold">📋 Davet Linki Kopyala</button>
+          </div>
+        </div>
+
+        <div id="lan-info-banner" class="lan-banner hidden"></div>
+
+        <div class="lobby-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Masadaki Kediler (<span id="lobby-player-count">0</span>/8)</h2>
+              <span class="pill">Min. 4 Oyuncu</span>
+            </div>
+            <div id="lobby-players-list" class="lobby-players"></div>
+
+            <div id="lobby-host-controls" class="host-controls hidden">
+              <button id="btn-add-bot" class="btn btn-emerald">🤖 Akıllı Bot Ekle</button>
+              <button id="btn-start-game" class="btn btn-gold btn-lg">🔫 Soygunu Başlat!</button>
+            </div>
+            <div id="lobby-guest-wait" class="guest-wait hidden">
+              Oda kurucusunun oyunu başlatması bekleniyor...
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>⚙️ Oyun Kuralları & Profil</h2>
+            <div class="setting-row">
+              <div>
+                <strong>Özel Pati Güçleri (16 Güç)</strong>
+                <div class="muted small">Ca$h 'n Guns 2. Edisyon karakter yetenekleri</div>
+              </div>
+              <label class="switch">
+                <input id="toggle-powers" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="divider"><span>AVATAR DEĞİŞTİR</span></div>
+            <div id="lobby-avatar-picker" class="avatar-grid compact"></div>
+
+            <div class="lobby-actions-bottom">
+              <button id="btn-open-rules-lobby" class="btn btn-ghost">📖 Kural Kitabı</button>
+              <button id="btn-leave-room" class="btn btn-danger-outline">🚪 Odadan Çık</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- GAME TABLE SCREEN                                             -->
+    <!-- ============================================================ -->
+    <section id="view-game" class="view">
+      <!-- Top HUD -->
+      <header class="game-hud">
+        <div class="hud-left">
+          <span class="hud-logo">🐾 PATİ MAFYASI</span>
+          <span id="hud-room-badge" class="pill pill-gold">ODA: ----</span>
+          <span id="hud-round-badge" class="pill">TUR 1 / 8</span>
+        </div>
+        <div id="hud-phase-banner" class="hud-phase">Yükleniyor...</div>
+        <div class="hud-right">
+          <button id="btn-my-stash" class="btn btn-sm btn-ghost">💼 Kasam (<span id="hud-stash-count">0</span>)</button>
+          <button id="btn-toggle-mute" class="btn btn-sm btn-ghost" title="Ses Aç/Kapat">🔊</button>
+          <button id="btn-open-rules-game" class="btn btn-sm btn-ghost">❓ Kurallar</button>
+        </div>
+      </header>
+
+      <!-- Main Table Arena -->
+      <main class="table-workspace">
+        <div class="felt-arena arena-3d" id="felt-arena">
+          <!-- 3D Camera Controls Hint -->
+          <div class="cam-controls-bar">
+            <span class="pill">🖱️ Sürükle: 3D Döndür • Tekerlek: Yakınlaş</span>
+            <button id="btn-reset-cam" class="btn btn-sm btn-ghost">🎥 Kamerayı Sıfırla</button>
+          </div>
+
+          <!-- 3D-Projected Player Nameplates -->
+          <div id="seats-container" class="seats-container seats-3d"></div>
+
+          <!-- Floating Glass Overlay for Loot Cards / Shootout Results -->
+          <div class="table-center overlay-3d" id="table-center">
+            <div id="center-header" class="center-header"></div>
+            <div id="center-content" class="center-content"></div>
+          </div>
+        </div>
+
+        <!-- Side Log Drawer (Desktop right column / Mobile bottom collapsible) -->
+        <aside class="side-panel">
+          <div class="side-section">
+            <div class="side-title">📜 Masa Günlüğü</div>
+            <div id="game-log" class="game-log"></div>
+          </div>
+          <div id="private-notices-box" class="side-section hidden">
+            <div class="side-title">🔒 Sana Özel Bilgi</div>
+            <div id="private-notices" class="private-notices"></div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Bottom Interactive Action Dock -->
+      <footer class="action-dock" id="action-dock">
+        <div class="dock-left" id="dock-power-box"></div>
+        <div class="dock-center" id="dock-controls"></div>
+        <div class="dock-right" id="dock-hand-box"></div>
+      </footer>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- MODALS: Rulebook / My Stash / Game Over                       -->
+    <!-- ============================================================ -->
+    <div id="modal-rules" class="modal hidden">
+      <div class="modal-backdrop" data-close="modal-rules"></div>
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h2>📖 PATİ MAFYASI — Ca$h 'n Guns 2. Edisyon Kuralları</h2>
+          <button class="btn-icon" data-close="modal-rules">✕</button>
+        </div>
+        <div class="modal-body rules-body">
+          <div class="rules-tabs">
+            <button class="tab-btn active" data-tab="rules-flow">8 Adımlı Tur</button>
+            <button class="tab-btn" data-tab="rules-loot">64 Kartlık Ganimet</button>
+            <button class="tab-btn" data-tab="rules-powers">16 Özel Güç</button>
+          </div>
+
+          <div id="rules-flow" class="tab-pane active">
+            <p>Oyun <strong>8 tur</strong> sürer (veya hayatta en fazla 1 kedi kalınca erken biter). Her oyuncunun elinde <strong>3 BANG!</strong> (dolu) ve <strong>5 CLICK</strong> (boş) mermi kartı vardır. <strong>3 yara</strong> alan kedi oyun dışı kalır ve kazanamaz.</p>
+            <ol class="rules-list">
+              <li><strong>Ganimet Açılır:</strong> Masaya 8 yeni ganimet kartı + <em>Başkedi Mührü</em> konur.</li>
+              <li><strong>Mermi Seç:</strong> Herkes gizlice elinden 1 kart (<code>BANG!</code> veya <code>CLICK</code>) seçer.</li>
+              <li><strong>Nişan Al (1-2-3!):</strong> Herkes eşzamanlı olarak hayattaki başka bir kediye silah doğrultur.</li>
+              <li><strong>Başkedi Ayrıcalığı:</strong> Başkedi, bir oyuncunun namlusunu başka bir hedefe çevirebilir.</li>
+              <li><strong>Cesaret Testi (1-2-3!):</strong> Herkes gizlice karar verir: <strong>Ayakta Kal</strong> (ganimete ortak ol ama vurulma riski al) veya <strong>Eğil</strong> (bu tur ganimetten vazgeç, güvenle yat).</li>
+              <li><strong>BANG! BANG! BANG!:</strong> Eğilenler ve eğilenlere nişan alanlar mermilerini <em>kapalı</em> atar (blöf gizli kalır!). Ayakta kalanlardan ayakta olana sıkanlar kartlarını açar: <code>BANG!</code> yiyen 1 yara alır ve bu tur ganimetten düşer. Ateşler eşzamanlıdır!</li>
+              <li><strong>Ganimet Paylaşımı:</strong> Başkedi’den başlayıp saat yönünde ayakta kalanlar sırayla masadan 1 kart veya <em>Yeni Başkedi Mührü</em> alır.</li>
+              <li><strong>Puanlama:</strong> 8 tur sonunda hayatta kalanlar arasında en çok parayı toplayan kazanır (Eşitlikte en az yarası olan!).</li>
+            </ol>
+          </div>
+
+          <div id="rules-loot" class="tab-pane">
+            <div class="loot-rules-grid">
+              <div class="rule-box">
+                <h4>💵 40 Banknot</h4>
+                <p>15× $5.000, 15× $10.000, 10× $20.000. Doğrudan nakit değer katar.</p>
+              </div>
+              <div class="rule-box">
+                <h4>💎 9 Elmas (+$60.000 Bonus!)</h4>
+                <p>5× $1.000, 3× $5.000, 1× $10.000. Oyun sonunda <strong>en çok elmas kartına</strong> sahip (hayatta kalan) kedi <strong>+$60.000</strong> bonus alır! (Eşitlikte kimse almaz.)</p>
+              </div>
+              <div class="rule-box">
+                <h4>🩹 2 İlk Yardım Çantası</h4>
+                <p>Seçildiğinde üzerindeki <strong>TÜM yaraları</strong> anında sıfırlar!</p>
+              </div>
+              <div class="rule-box">
+                <h4>🔋 3 Şarjör</h4>
+                <p>Atılan destenden 1 <code>BANG!</code> kartını eline geri alır (yerine 1 <code>CLICK</code> atılır).</p>
+              </div>
+            </div>
+            <div class="rule-box" style="margin-top:12px">
+              <h4>🎨 10 Tablo — Set Puan Tablosu</h4>
+              <div class="painting-table">
+                <span>1: $4k</span><span>2: $12k</span><span>3: $30k</span><span>4: $60k</span><span>5: $100k</span>
+                <span>6: $150k</span><span>7: $200k</span><span>8: $300k</span><span>9: $400k</span><span>10: $500k</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="rules-powers" class="tab-pane">
+            <div id="rules-powers-grid" class="powers-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-stash" class="modal hidden">
+      <div class="modal-backdrop" data-close="modal-stash"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>💼 Gizli Kasan</h2>
+          <button class="btn-icon" data-close="modal-stash">✕</button>
+        </div>
+        <div class="modal-body" id="stash-modal-body"></div>
+      </div>
+    </div>
+
+    <div id="modal-gameover" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h2>🏆 SOYGUN SONUCU — FİNAL SIRALAMASI</h2>
+        </div>
+        <div class="modal-body" id="gameover-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
+          onerror="var s=document.createElement('script');s.src='/vendor/three.min.js';document.head.appendChild(s);"></script>
+  <script src="/audio.js"></script>
+  <script src="/art.js"></script>
+  <script src="/scene3d.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: pati-mafyasi
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python server.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9

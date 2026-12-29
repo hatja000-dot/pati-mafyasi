@@ -1,0 +1,271 @@
+/**
+ * Pati Mafyası — Bespoke SVG Mafia Cat Avatars & Tabletop Art
+ */
+
+const CAT_PROFILES = {
+  don_tekir: {
+    fur: "#e67e22",
+    innerEar: "#f5cba7",
+    stripe: "#a04000",
+    accessory: "fedora",
+    eyeColor: "#2ecc71",
+    bowtie: "#c0392b",
+  },
+  madam_siyam: {
+    fur: "#f5e6d3",
+    innerEar: "#d7bde2",
+    stripe: "#5d4037",
+    accessory: "pearls",
+    eyeColor: "#5dade2",
+    bowtie: "#8e44ad",
+    siameseMask: true,
+  },
+  kara_pence: {
+    fur: "#2c3e50",
+    innerEar: "#566573",
+    stripe: "#17202a",
+    accessory: "shades",
+    eyeColor: "#f1c40f",
+    bowtie: "#2980b9",
+  },
+  pamuk_pasa: {
+    fur: "#f4f6f7",
+    innerEar: "#f5b7b1",
+    stripe: "#d5dbdb",
+    accessory: "tophat",
+    eyeColor: "#3498db",
+    bowtie: "#e74c3c",
+  },
+  biyikli_sarman: {
+    fur: "#f1c40f",
+    innerEar: "#fdebd0",
+    stripe: "#b7950b",
+    accessory: "mustache",
+    eyeColor: "#27ae60",
+    bowtie: "#16a085",
+  },
+  duman_reis: {
+    fur: "#85929e",
+    innerEar: "#d5d8dc",
+    stripe: "#566573",
+    accessory: "beret",
+    eyeColor: "#f39c12",
+    bowtie: "#1abc9c",
+  },
+  cizgili_boncuk: {
+    fur: "#f8c471",
+    innerEar: "#fadbd8",
+    stripe: "#922b21",
+    accessory: "scarf",
+    eyeColor: "#16a085",
+    bowtie: "#c0392b",
+  },
+  gece_golgesi: {
+    fur: "#1c2833",
+    innerEar: "#7f8c8d",
+    stripe: "#0b1117",
+    accessory: "monocle",
+    eyeColor: "#af7ac5",
+    bowtie: "#f1c40f",
+    tuxedo: true,
+  },
+};
+
+function renderCatSVG(avatarId, state = "normal", size = 84) {
+  const c = CAT_PROFILES[avatarId] || CAT_PROFILES.don_tekir;
+  const isDead = state === "eliminated";
+  const isDucked = state === "ducked";
+  const isShot = state === "shot";
+
+  let eyes = "";
+  if (isDead) {
+    eyes = `
+      <g stroke="#1a1a1a" stroke-width="3.2" stroke-linecap="round">
+        <line x1="33" y1="50" x2="43" y2="60"/><line x1="43" y1="50" x2="33" y2="60"/>
+        <line x1="57" y1="50" x2="67" y2="60"/><line x1="67" y1="50" x2="57" y2="60"/>
+      </g>`;
+  } else if (isShot) {
+    eyes = `
+      <g stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M32 52 L42 56 L32 60"/>
+        <path d="M68 52 L58 56 L68 60"/>
+      </g>`;
+  } else if (isDucked) {
+    eyes = `
+      <ellipse cx="38" cy="56" rx="5.5" ry="6.5" fill="#fff"/>
+      <ellipse cx="62" cy="56" rx="5.5" ry="6.5" fill="#fff"/>
+      <circle cx="38" cy="58" r="3" fill="#111"/>
+      <circle cx="62" cy="58" r="3" fill="#111"/>
+      <path d="M31 48 Q38 44 44 49" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+      <path d="M56 49 Q62 44 69 48" stroke="#1a1a1a" stroke-width="2" fill="none"/>`;
+  } else if (c.accessory === "shades") {
+    eyes = `
+      <rect x="27" y="48" width="20" height="12" rx="4" fill="#0d1117" stroke="#e8b959" stroke-width="1.8"/>
+      <rect x="53" y="48" width="20" height="12" rx="4" fill="#0d1117" stroke="#e8b959" stroke-width="1.8"/>
+      <line x1="47" y1="53" x2="53" y2="53" stroke="#e8b959" stroke-width="2"/>
+      <line x1="30" y1="51" x2="36" y2="57" stroke="rgba(255,255,255,0.45)" stroke-width="1.8"/>
+      <line x1="56" y1="51" x2="62" y2="57" stroke="rgba(255,255,255,0.45)" stroke-width="1.8"/>`;
+  } else {
+    eyes = `
+      <ellipse cx="38" cy="55" rx="6" ry="6.5" fill="${c.eyeColor}" stroke="#1a1a1a" stroke-width="1.5"/>
+      <ellipse cx="62" cy="55" rx="6" ry="6.5" fill="${c.eyeColor}" stroke="#1a1a1a" stroke-width="1.5"/>
+      <ellipse cx="38" cy="55" rx="2.3" ry="5" fill="#111"/>
+      <ellipse cx="62" cy="55" rx="2.3" ry="5" fill="#111"/>
+      <circle cx="36" cy="52.5" r="1.5" fill="#fff"/>
+      <circle cx="60" cy="52.5" r="1.5" fill="#fff"/>
+      <path d="M31 48 L45 51" stroke="#1a1a1a" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M69 48 L55 51" stroke="#1a1a1a" stroke-width="2.2" stroke-linecap="round"/>`;
+  }
+
+  let hat = "";
+  if (c.accessory === "fedora") {
+    hat = `
+      <ellipse cx="50" cy="30" rx="34" ry="7" fill="#2c2420" stroke="#e8b959" stroke-width="1.3"/>
+      <path d="M27 29 Q32 8 50 11 Q68 8 73 29 Z" fill="#3a2f2a"/>
+      <rect x="28" y="23" width="44" height="5" rx="2" fill="#c0392b"/>`;
+  } else if (c.accessory === "tophat") {
+    hat = `
+      <ellipse cx="50" cy="29" rx="30" ry="6" fill="#1b1b22" stroke="#e8b959" stroke-width="1.2"/>
+      <rect x="31" y="7" width="38" height="22" rx="3" fill="#252530"/>
+      <rect x="31" y="22" width="38" height="5" fill="#e8b959"/>`;
+  } else if (c.accessory === "beret") {
+    hat = `
+      <path d="M22 30 Q34 10 64 15 Q80 18 76 31 Q50 26 22 30 Z" fill="#1b4f72" stroke="#85c1e9" stroke-width="1.2"/>
+      <line x1="50" y1="13" x2="52" y2="8" stroke="#1b4f72" stroke-width="3" stroke-linecap="round"/>`;
+  }
+
+  let extraFace = "";
+  if (c.siameseMask) {
+    extraFace += `<ellipse cx="50" cy="60" rx="18" ry="13" fill="#5d4037" opacity="0.55"/>`;
+  }
+  if (c.tuxedo) {
+    extraFace += `<path d="M35 66 Q50 58 65 66 Q63 82 50 84 Q37 82 35 66 Z" fill="#ecf0f1"/>`;
+  }
+  if (c.accessory === "monocle" && !isDead) {
+    extraFace += `
+      <circle cx="62" cy="55" r="9.5" fill="rgba(232,185,89,0.16)" stroke="#e8b959" stroke-width="2.2"/>
+      <path d="M71 58 Q77 70 72 86" stroke="#e8b959" stroke-width="1.4" fill="none" stroke-dasharray="2 2"/>`;
+  }
+  if (c.accessory === "mustache") {
+    extraFace += `
+      <path d="M50 67 Q42 63 32 69 Q38 74 50 70 Q62 74 68 69 Q58 63 50 67 Z" fill="#6e2c00"/>`;
+  }
+  if (c.accessory === "pearls") {
+    extraFace += `
+      <g fill="#fdfefe" stroke="#d5d8dc" stroke-width="0.8">
+        <circle cx="34" cy="84" r="3.4"/><circle cx="42" cy="87" r="3.4"/>
+        <circle cx="50" cy="88.5" r="3.6"/><circle cx="58" cy="87" r="3.4"/><circle cx="66" cy="84" r="3.4"/>
+      </g>`;
+  } else if (c.accessory === "scarf") {
+    extraFace += `
+      <path d="M27 80 Q50 92 73 80 L76 92 Q50 100 24 92 Z" fill="#c0392b" stroke="#922b21" stroke-width="1.2"/>`;
+  } else {
+    extraFace += `
+      <polygon points="50,86 38,80 38,92" fill="${c.bowtie}" stroke="#1a1a1a" stroke-width="1"/>
+      <polygon points="50,86 62,80 62,92" fill="${c.bowtie}" stroke="#1a1a1a" stroke-width="1"/>
+      <circle cx="50" cy="86" r="3.2" fill="#e8b959"/>`;
+  }
+
+  const mouth = isDead || isShot
+    ? `<path d="M43 72 Q50 67 57 72" stroke="#1a1a1a" stroke-width="2.3" fill="none" stroke-linecap="round"/>`
+    : `<path d="M43 68 Q46.5 72 50 68 Q53.5 72 57 68" stroke="#1a1a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+
+  return `
+    <svg viewBox="0 0 100 100" width="${size}" height="${size}" class="cat-svg ${isDead ? "cat-dead" : ""} ${isDucked ? "cat-ducked" : ""}">
+      <defs>
+        <radialGradient id="bg_${avatarId}" cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.16)"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0.45)"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="52" r="46" fill="url(#bg_${avatarId})" stroke="rgba(232,185,89,0.4)" stroke-width="2"/>
+      <!-- Shoulders / Suit -->
+      <path d="M18 92 Q25 76 50 76 Q75 76 82 92 Z" fill="#1f1f29" stroke="#111" stroke-width="1.5"/>
+      <polygon points="50,78 41,92 59,92" fill="#f8f9f9"/>
+      <!-- Ears -->
+      <polygon points="24,44 20,17 42,31" fill="${c.fur}" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="76,44 80,17 58,31" fill="${c.fur}" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="26,39 24,23 38,32" fill="${c.innerEar}"/>
+      <polygon points="74,39 76,23 62,32" fill="${c.innerEar}"/>
+      <!-- Head -->
+      <ellipse cx="50" cy="56" rx="28" ry="25" fill="${c.fur}" stroke="#1a1a1a" stroke-width="2"/>
+      <!-- Forehead Stripes -->
+      <path d="M44 33 L46 41 M50 31 L50 40 M56 33 L54 41" stroke="${c.stripe}" stroke-width="2.6" stroke-linecap="round" opacity="0.65"/>
+      ${extraFace}
+      ${eyes}
+      <!-- Nose -->
+      <polygon points="46,63 54,63 50,67.5" fill="#e57373" stroke="#1a1a1a" stroke-width="1"/>
+      ${mouth}
+      <!-- Whiskers -->
+      <g stroke="#1a1a1a" stroke-width="1.4" opacity="0.7" stroke-linecap="round">
+        <line x1="20" y1="60" x2="34" y2="62"/>
+        <line x1="18" y1="66" x2="33" y2="66"/>
+        <line x1="80" y1="60" x2="66" y2="62"/>
+        <line x1="82" y1="66" x2="67" y2="66"/>
+      </g>
+      ${hat}
+    </svg>`;
+}
+
+function renderLootIconSVG(card) {
+  const t = card.type;
+  if (t === "bill") {
+    const col = card.value >= 20000 ? "#f1c40f" : card.value >= 10000 ? "#2ecc71" : "#5dade2";
+    return `
+      <svg viewBox="0 0 64 42" width="54" height="36">
+        <rect x="3" y="4" width="58" height="34" rx="5" fill="${col}" stroke="#14221a" stroke-width="2.2"/>
+        <rect x="8" y="9" width="48" height="24" rx="3" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <circle cx="32" cy="21" r="9" fill="rgba(255,255,255,0.28)"/>
+        <text x="32" y="25.5" text-anchor="middle" font-size="13" font-weight="900" fill="#14221a">$</text>
+      </svg>`;
+  }
+  if (t === "diamond") {
+    return `
+      <svg viewBox="0 0 64 52" width="46" height="38">
+        <polygon points="32,48 6,20 18,6 46,6 58,20" fill="#48dbfb" stroke="#0c2461" stroke-width="2.2" stroke-linejoin="round"/>
+        <polygon points="32,48 20,20 44,20" fill="#82ccdd"/>
+        <polygon points="18,6 20,20 32,6" fill="#c7ecee" opacity="0.8"/>
+        <line x1="6" y1="20" x2="58" y2="20" stroke="#0c2461" stroke-width="1.6"/>
+      </svg>`;
+  }
+  if (t === "painting") {
+    return `
+      <svg viewBox="0 0 56 64" width="42" height="46">
+        <rect x="4" y="4" width="48" height="56" rx="4" fill="#d4ac0d" stroke="#5d4037" stroke-width="2.5"/>
+        <rect x="11" y="11" width="34" height="42" fill="#2c3e50"/>
+        <circle cx="28" cy="27" r="9" fill="#e67e22"/>
+        <polygon points="21,22 20,14 26,19" fill="#e67e22"/>
+        <polygon points="35,22 36,14 30,19" fill="#e67e22"/>
+        <path d="M16 48 Q28 36 40 48 Z" fill="#9b59b6"/>
+      </svg>`;
+  }
+  if (t === "medkit") {
+    return `
+      <svg viewBox="0 0 60 52" width="46" height="40">
+        <rect x="20" y="5" width="20" height="9" rx="3" fill="none" stroke="#ecf0f1" stroke-width="3"/>
+        <rect x="6" y="12" width="48" height="34" rx="6" fill="#ecf0f1" stroke="#c0392b" stroke-width="2.5"/>
+        <rect x="26" y="19" width="8" height="20" rx="1.5" fill="#e74c3c"/>
+        <rect x="20" y="25" width="20" height="8" rx="1.5" fill="#e74c3c"/>
+      </svg>`;
+  }
+  if (t === "clip") {
+    return `
+      <svg viewBox="0 0 60 52" width="46" height="40">
+        <path d="M18 10 L42 10 L46 44 L22 46 Z" fill="#566573" stroke="#17202a" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="23" y="16" width="15" height="6" rx="2" fill="#f39c12"/>
+        <rect x="24" y="25" width="15" height="6" rx="2" fill="#f39c12"/>
+        <rect x="25" y="34" width="15" height="6" rx="2" fill="#e74c3c"/>
+      </svg>`;
+  }
+  // Godfather seal
+  return `
+    <svg viewBox="0 0 60 56" width="48" height="44">
+      <path d="M8 42 L13 16 L24 27 L30 11 L36 27 L47 16 L52 42 Z" fill="#f1c40f" stroke="#7d5a00" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="10" y="42" width="40" height="7" rx="3" fill="#d4ac0d" stroke="#7d5a00" stroke-width="2"/>
+      <circle cx="30" cy="10" r="3.5" fill="#e74c3c"/>
+      <circle cx="13" cy="15" r="3" fill="#3498db"/>
+      <circle cx="47" cy="15" r="3" fill="#2ecc71"/>
+    </svg>`;
+}
+
+window.PatiArt = { renderCatSVG, renderLootIconSVG };
