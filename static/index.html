@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PATİ MAFYASI — Ca$h 'n Guns 2. Edisyon</title>
+  <title>ASO'NUN BOARDGAMESİ — Çok Oyunlu Masa Oyunu Platformu</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -12,25 +12,34 @@
     <div id="toast-container"></div>
 
     <!-- ============================================================ -->
-    <!-- HOME SCREEN (Create / Join Room)                              -->
+    <!-- HOME SCREEN (Game Selection + Create / Join Room)             -->
     <!-- ============================================================ -->
     <section id="view-home" class="view active">
       <div class="home-shell">
         <header class="brand-header">
-          <div class="brand-badge">CA$H 'N GUNS • 2. EDİSYON KURALLARI</div>
-          <h1 class="brand-title">PATİ MAFYASI</h1>
+          <div class="brand-badge">🎲 ÇOK OYUNLU MASA OYUNU PLATFORMU</div>
+          <h1 class="brand-title">ASO'NUN BOARDGAMESİ</h1>
           <p class="brand-subtitle">
-            Büyük soygun bitti. 8 tur, 64 ganimet kartı, 3 dolu mermi, 5 blöf.
-            Silahını doğrult, cesaretini test et, masadan en zengin kedi olarak kalk!
+            Tek lobi, tek oda kodu, birden fazla masa oyunu!
+            Lobi kurarken oyununu seç, oyun bitince aynı ekiple başka oyuna geç.
           </p>
         </header>
 
+        <!-- Game Mode Picker (Selected when creating a lobby) -->
+        <div class="panel hub-games-panel">
+          <div class="panel-header">
+            <h2>🎮 Lobi Kurarken Oynanacak Oyunu Seç</h2>
+            <span class="pill pill-gold">2 Aktif Oyun</span>
+          </div>
+          <div id="home-games-grid" class="games-picker-grid"></div>
+        </div>
+
         <div class="home-grid">
           <div class="panel home-card">
-            <h2>🐾 Kedi Karakterini Seç</h2>
+            <h2 id="home-avatar-heading">🐾 Karakterini Seç</h2>
             <div class="form-group">
-              <label for="input-name">Çete Lakabın</label>
-              <input id="input-name" type="text" maxlength="18" placeholder="Örn: Don Bıyık" autocomplete="off" />
+              <label for="input-name">Oyuncu Lakabın</label>
+              <input id="input-name" type="text" maxlength="18" placeholder="Örn: Aso" autocomplete="off" />
             </div>
             <div id="home-avatar-picker" class="avatar-grid"></div>
           </div>
@@ -38,17 +47,18 @@
           <div class="panel home-card">
             <h2>🎲 Masaya Otur</h2>
             <div class="home-action-box">
-              <h3>Yeni Oda Kur</h3>
-              <p class="muted">4–8 oyuncu için oda aç, arkadaşlarını kodla davet et veya boş yerlere akıllı bot ekle.</p>
+              <h3 id="home-create-title">Yeni Lobi Kur</h3>
+              <p id="home-create-desc" class="muted">Seçili oyun moduyla oda aç, arkadaşlarını kodla davet et veya akıllı bot ekle.</p>
               <button id="btn-create-room" class="btn btn-gold btn-lg full-width">
-                👑 Yeni Soygun Odası Kur
+                👑 Seçili Oyunla Lobi Kur
               </button>
             </div>
 
             <div class="divider"><span>VEYA</span></div>
 
             <div class="home-action-box">
-              <h3>Odaya Katıl</h3>
+              <h3>Mevcut Odaya Katıl</h3>
+              <p class="muted small" style="margin-bottom:8px;">Oda kodunu girince odanın aktif oyununa otomatik bağlanırsın.</p>
               <div class="join-row">
                 <input id="input-room-code" type="text" maxlength="6" placeholder="ODA KODU (ÖRN: K7P4)" class="code-input" />
                 <button id="btn-join-room" class="btn btn-emerald">Katıl</button>
@@ -57,7 +67,7 @@
 
             <div class="home-footer-links">
               <button id="btn-open-rules-home" class="btn btn-ghost full-width">
-                📖 Kural Kitabı & 16 Özel Güç
+                📖 Oyun Kuralları (Pati Mafyası & HavPoly)
               </button>
             </div>
           </div>
@@ -66,14 +76,15 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- LOBBY SCREEN                                                  -->
+    <!-- UNIFIED MULTI-GAME LOBBY SCREEN                               -->
     <!-- ============================================================ -->
     <section id="view-lobby" class="view">
       <div class="lobby-shell">
         <div class="lobby-top">
           <div>
-            <div class="brand-badge">SOYGUN LOBİSİ</div>
-            <h1 class="lobby-title">PATİ MAFYASI</h1>
+            <div id="lobby-brand-badge" class="brand-badge">ASO'NUN BOARDGAMESİ • LOBİ</div>
+            <h1 id="lobby-game-title" class="lobby-title">PATİ MAFYASI</h1>
+            <p id="lobby-game-subtitle" class="muted small"></p>
           </div>
           <div class="room-code-card">
             <span class="muted small">ODA KODU</span>
@@ -84,17 +95,26 @@
 
         <div id="lan-info-banner" class="lan-banner hidden"></div>
 
+        <!-- Lobby Game Switcher (Host can change mode anytime in Lobby) -->
+        <div class="panel lobby-mode-bar">
+          <div class="lobby-mode-bar-head">
+            <strong>🎮 Aktif Oyun Modu</strong>
+            <span id="lobby-mode-hint" class="muted small">Lobi kurucu oyunu lobideyken değiştirebilir</span>
+          </div>
+          <div id="lobby-mode-switcher" class="lobby-mode-pills"></div>
+        </div>
+
         <div class="lobby-grid">
           <div class="panel">
             <div class="panel-header">
-              <h2>Masadaki Kediler (<span id="lobby-player-count">0</span>/8)</h2>
-              <span class="pill">Min. 4 Oyuncu</span>
+              <h2><span id="lobby-players-heading">Masadaki Oyuncular</span> (<span id="lobby-player-count">0</span>/<span id="lobby-max-players">8</span>)</h2>
+              <span id="lobby-min-badge" class="pill">Min. 4 Oyuncu</span>
             </div>
             <div id="lobby-players-list" class="lobby-players"></div>
 
             <div id="lobby-host-controls" class="host-controls hidden">
               <button id="btn-add-bot" class="btn btn-emerald">🤖 Akıllı Bot Ekle</button>
-              <button id="btn-start-game" class="btn btn-gold btn-lg">🔫 Soygunu Başlat!</button>
+              <button id="btn-start-game" class="btn btn-gold btn-lg">🚀 Oyunu Başlat!</button>
             </div>
             <div id="lobby-guest-wait" class="guest-wait hidden">
               Oda kurucusunun oyunu başlatması bekleniyor...
@@ -103,18 +123,58 @@
 
           <div class="panel">
             <h2>⚙️ Oyun Kuralları & Profil</h2>
-            <div class="setting-row">
-              <div>
-                <strong>Özel Pati Güçleri (16 Güç)</strong>
-                <div class="muted small">Ca$h 'n Guns 2. Edisyon karakter yetenekleri</div>
+
+            <!-- Pati Mafyası Settings -->
+            <div id="lobby-settings-pati_mafyasi" class="game-settings-group">
+              <div class="setting-row">
+                <div>
+                  <strong>Özel Pati Güçleri (16 Güç)</strong>
+                  <div class="muted small">Ca$h 'n Guns 2. Edisyon karakter yetenekleri</div>
+                </div>
+                <label class="switch">
+                  <input id="toggle-powers" type="checkbox" checked />
+                  <span class="slider"></span>
+                </label>
               </div>
-              <label class="switch">
-                <input id="toggle-powers" type="checkbox" checked />
-                <span class="slider"></span>
-              </label>
             </div>
 
-            <div class="divider"><span>AVATAR DEĞİŞTİR</span></div>
+            <!-- HavPoly (Dog Monopoly) Settings -->
+            <div id="lobby-settings-havpoly" class="game-settings-group hidden">
+              <div class="setting-row">
+                <div>
+                  <strong>Başlangıç Kemiği</strong>
+                  <div class="muted small">Her köpeğin başlangıç parası</div>
+                </div>
+                <select id="hp-setting-cash" class="hp-select-sm">
+                  <option value="1000">1.000 🦴 (Zor)</option>
+                  <option value="1500" selected>1.500 🦴 (Klasik)</option>
+                  <option value="2000">2.000 🦴 (Rahat)</option>
+                  <option value="2500">2.500 🦴 (Zengin)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>Açık Artırma</strong>
+                  <div class="muted small">Pas geçilen mülkler açık artırmaya çıkar</div>
+                </div>
+                <label class="switch">
+                  <input id="hp-setting-auctions" type="checkbox" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>Hızlı & İkramiyeli Mod</strong>
+                  <div class="muted small">Serbest Park havuzu + 80 tur sınırı + Başlangıç 2× ödül</div>
+                </div>
+                <label class="switch">
+                  <input id="hp-setting-fast" type="checkbox" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="divider"><span>KARAKTER DEĞİŞTİR</span></div>
             <div id="lobby-avatar-picker" class="avatar-grid compact"></div>
 
             <div class="lobby-actions-bottom">
@@ -186,20 +246,57 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- MODALS: Rulebook / My Stash / Game Over                       -->
+    <!-- HAVPOLY (KÖPEK MONOPOLY) GAME SCREEN                          -->
+    <!-- ============================================================ -->
+    <section id="view-havpoly" class="view">
+      <header class="game-hud">
+        <div class="hud-left">
+          <span class="hud-logo">🐶 HAVPOLY</span>
+          <span id="hp-room-badge" class="pill pill-gold">ODA: ----</span>
+          <span id="hp-turn-badge" class="pill">TUR 1</span>
+        </div>
+        <div id="hp-phase-banner" class="hud-phase">Köpek Monopoly Yükleniyor...</div>
+        <div class="hud-right">
+          <button id="hp-btn-trade-top" class="btn btn-sm btn-ghost">🤝 Takas</button>
+          <button id="hp-btn-return-lobby" class="btn btn-sm btn-danger-outline hidden">🏠 Lobiye Dön</button>
+          <button id="hp-btn-toggle-mute" class="btn btn-sm btn-ghost" title="Ses Aç/Kapat">🔊</button>
+          <button id="hp-btn-open-rules" class="btn btn-sm btn-ghost">❓ Kurallar</button>
+        </div>
+      </header>
+
+      <main class="hp-workspace">
+        <div class="hp-board-stage">
+          <div id="hp-board" class="hp-board"></div>
+        </div>
+        <aside class="hp-sidebar">
+          <div class="side-section">
+            <div class="side-title">🐶 Köpek Oyuncular & Kemik Kasaları</div>
+            <div id="hp-players-list" class="hp-players-list"></div>
+          </div>
+          <div class="side-section hp-log-section">
+            <div class="side-title">📜 Mahalle Günlüğü</div>
+            <div id="hp-game-log" class="game-log"></div>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- MODALS: Rulebook / My Stash / HavPoly Deed & Trade / GameOver -->
     <!-- ============================================================ -->
     <div id="modal-rules" class="modal hidden">
       <div class="modal-backdrop" data-close="modal-rules"></div>
       <div class="modal-card modal-lg">
         <div class="modal-header">
-          <h2>📖 PATİ MAFYASI — Ca$h 'n Guns 2. Edisyon Kuralları</h2>
+          <h2>📖 ASO'NUN BOARDGAMESİ — Kural Kitabı</h2>
           <button class="btn-icon" data-close="modal-rules">✕</button>
         </div>
         <div class="modal-body rules-body">
           <div class="rules-tabs">
-            <button class="tab-btn active" data-tab="rules-flow">8 Adımlı Tur</button>
-            <button class="tab-btn" data-tab="rules-loot">64 Kartlık Ganimet</button>
-            <button class="tab-btn" data-tab="rules-powers">16 Özel Güç</button>
+            <button class="tab-btn active" data-tab="rules-flow">🐱 Pati Mafyası Turu</button>
+            <button class="tab-btn" data-tab="rules-loot">💰 Ganimetler</button>
+            <button class="tab-btn" data-tab="rules-powers">✨ 16 Pati Gücü</button>
+            <button class="tab-btn" data-tab="rules-havpoly">🐶 HavPoly (Köpek Monopoly)</button>
           </div>
 
           <div id="rules-flow" class="tab-pane active">
@@ -247,6 +344,18 @@
           <div id="rules-powers" class="tab-pane">
             <div id="rules-powers-grid" class="powers-grid"></div>
           </div>
+
+          <div id="rules-havpoly" class="tab-pane">
+            <p><strong>HavPoly</strong>, 2–6 oyunculu köpek temalı klasik Monopoly oyunudur. Amaç sokakları, tasma hatlarını ve mama fabrikalarını satın alarak rakiplerinden kira toplamak ve son ayakta kalan en zengin köpek olmaktır!</p>
+            <ol class="rules-list">
+              <li><strong>Zar & Çift Kuralı:</strong> Her tur 2 zar atılır. Çift atan tekrar oynar; ama üst üste <strong>3 kez çift</strong> atarsan doğrudan <em>Barınak / Kodes</em>'e gidersin!</li>
+              <li><strong>Pati Meydanı (Başlangıç):</strong> Her geçişte <strong>+200 🦴</strong> kemik maaşı alırsın (Hızlı Modda tam üzerinde durursan +400 🦴!).</li>
+              <li><strong>Satın Alma & Açık Artırma:</strong> Boş bir mülke geldiğinde satın alabilir veya pas geçebilirsin. Pas geçilen mülkler (Açık Artırma açıksa) tüm oyuncular arasında açık artırmaya çıkar.</li>
+              <li><strong>Kulübe & Villa İnşası:</strong> Aynı renk grubundaki tüm sokakları topladığında temel kira <strong>2×</strong> olur ve tahtadaki sokaklara tıklayarak <strong>🏠 Kulübe</strong> (1–4) ve <strong>🏰 Villa</strong> (5. seviye) dikebilirsin.</li>
+              <li><strong>Barınak / Kodes:</strong> Barınaktan çıkmak için <strong>50 🦴 kefalet</strong> ödeyebilir, <strong>🎟️ Özgür Pati Belgesi</strong> kullanabilir veya çift atmayı deneyebilirsin (3 turda çıkamazsan 50 🦴 ödeyip çıkarsın).</li>
+              <li><strong>İpotek, Takas & İflas:</strong> Nakit sıkışınca mülklerini ipotekleyebilir, kulübe satabilir veya rakiplerle <strong>🤝 Takas</strong> yapabilirsin. Borcunu karşılayamayan köpek iflas eder!</li>
+            </ol>
+          </div>
         </div>
       </div>
     </div>
@@ -262,11 +371,35 @@
       </div>
     </div>
 
+    <!-- HavPoly Tile Deed Inspector Modal -->
+    <div id="modal-hp-tile" class="modal hidden">
+      <div class="modal-backdrop" data-close="modal-hp-tile"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="hp-tile-modal-title">🏠 Tapu Kartı</h2>
+          <button class="btn-icon" data-close="modal-hp-tile">✕</button>
+        </div>
+        <div class="modal-body" id="hp-tile-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- HavPoly Trade Proposal Modal -->
+    <div id="modal-hp-trade" class="modal hidden">
+      <div class="modal-backdrop" data-close="modal-hp-trade"></div>
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h2>🤝 Köpekler Arası Takas Teklifi</h2>
+          <button class="btn-icon" data-close="modal-hp-trade">✕</button>
+        </div>
+        <div class="modal-body" id="hp-trade-body"></div>
+      </div>
+    </div>
+
     <div id="modal-gameover" class="modal hidden">
       <div class="modal-backdrop"></div>
       <div class="modal-card modal-lg">
         <div class="modal-header">
-          <h2>🏆 SOYGUN SONUCU — FİNAL SIRALAMASI</h2>
+          <h2 id="gameover-title">🏆 OYUN SONUCU — FİNAL SIRALAMASI</h2>
         </div>
         <div class="modal-body" id="gameover-body"></div>
       </div>
@@ -278,6 +411,7 @@
   <script src="/audio.js"></script>
   <script src="/art.js"></script>
   <script src="/scene3d.js"></script>
+  <script src="/havpoly.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

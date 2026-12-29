@@ -2,16 +2,52 @@
  * Pati Mafyası — Real-Time SSE Client & Interactive Tabletop Controller
  */
 
-const DEFAULT_AVATARS = [
-  { id: "don_tekir", name: "Don Tekir" },
-  { id: "madam_siyam", name: "Madam Siyam" },
-  { id: "kara_pence", name: "Kara Pençe" },
-  { id: "pamuk_pasa", name: "Pamuk Paşa" },
-  { id: "biyikli_sarman", name: "Bıyıklı Sarman" },
-  { id: "duman_reis", name: "Duman Reis" },
-  { id: "cizgili_boncuk", name: "Çizgili Boncuk" },
-  { id: "gece_golgesi", name: "Gece Gölgesi" },
+const DEFAULT_GAMES_CATALOG = [
+  {
+    id: "pati_mafyasi",
+    name: "Pati Mafyası",
+    subtitle: "Ca$h 'n Guns 2. Edisyon • Kedi Mafyası Soygunu",
+    description: "8 tur, 64 ganimet kartı, 3 dolu mermi, 5 blöf. Silahını doğrult, cesaretini test et, masadan en zengin kedi olarak kalk!",
+    badge: "🐱 KEDİ MAFYASI",
+    icon: "🔫",
+    theme: "cats",
+    min_players: 4,
+    max_players: 8,
+    avatars: [
+      { id: "don_tekir", name: "Don Tekir" },
+      { id: "madam_siyam", name: "Madam Siyam" },
+      { id: "kara_pence", name: "Kara Pençe" },
+      { id: "pamuk_pasa", name: "Pamuk Paşa" },
+      { id: "biyikli_sarman", name: "Bıyıklı Sarman" },
+      { id: "duman_reis", name: "Duman Reis" },
+      { id: "cizgili_boncuk", name: "Çizgili Boncuk" },
+      { id: "gece_golgesi", name: "Gece Gölgesi" },
+    ],
+  },
+  {
+    id: "havpoly",
+    name: "HavPoly",
+    subtitle: "Köpek Temalı Monopoly • Emlak & Kemik Ticareti",
+    description: "40 karelik köpek mahallesinde zar at, sokakları ve tasma hatlarını satın al, kulübe ve villa dik, rakiplerini iflas ettir!",
+    badge: "🐶 KÖPEK MONOPOLY",
+    icon: "🦴",
+    theme: "dogs",
+    min_players: 2,
+    max_players: 6,
+    avatars: [
+      { id: "kaptan_golden", name: "Kaptan Golden" },
+      { id: "baron_husky", name: "Baron Husky" },
+      { id: "pasa_kangal", name: "Paşa Kangal" },
+      { id: "kontes_poodle", name: "Kontes Poodle" },
+      { id: "dedektif_pug", name: "Dedektif Pug" },
+      { id: "samuray_shiba", name: "Samuray Shiba" },
+      { id: "lord_bulldog", name: "Lord Bulldog" },
+      { id: "roket_corgi", name: "Roket Corgi" },
+    ],
+  },
 ];
+
+const DEFAULT_AVATARS = DEFAULT_GAMES_CATALOG[0].avatars;
 
 const LOOT_CATEGORY_LABELS = {
   bill: "💵 Banknot",
@@ -41,7 +77,9 @@ const PHASE_TITLES = {
 const state = {
   roomCode: null,
   playerId: null,
+  selectedHomeGameMode: "pati_mafyasi",
   selectedHomeAvatar: "don_tekir",
+  gamesCatalog: DEFAULT_GAMES_CATALOG,
   game: null,
   sse: null,
   serverInfo: null,
@@ -229,10 +267,20 @@ function applyGameState(next) {
   // Update Rulebook Powers grid if available
   populateRulesPowers(next.all_powers);
 
+  // Sync catalog if provided
+  if (next.games_catalog && next.games_catalog.length) {
+    state.gamesCatalog = next.games_catalog;
+  }
+
   if (next.phase === "LOBBY") {
     switchView("view-lobby");
     $("modal-gameover").classList.add("hidden");
     renderLobby();
+  } else if (next.game_mode === "havpoly") {
+    switchView("view-havpoly");
+    if (window.HavPolyUI) {
+      window.HavPolyUI.render(next, getMe());
+    }
   } else {
     switchView("view-game");
     renderGame();
@@ -248,15 +296,90 @@ function applyGameState(next) {
 // Home & Lobby Rendering
 // =========================================================================
 
+function getSelectedHomeGame() {
+  return (
+    state.gamesCatalog.find((g) => g.id === state.selectedHomeGameMode) ||
+    state.gamesCatalog[0]
+  );
+}
+
+function renderHomeGamePicker() {
+  const grid = $("home-games-grid");
+  if (!grid) return;
+
+  const cardsHtml = state.gamesCatalog
+    .map((g) => {
+      const sel = g.id === state.selectedHomeGameMode;
+      return `
+        <div class="game-mode-card ${sel ? "selected" : ""}" data-home-game="${g.id}">
+          <div class="game-mode-top">
+            <span class="game-mode-icon">${g.icon}</span>
+            <span class="pill ${sel ? "pill-gold" : ""}">${g.min_players}–${g.max_players} Oyuncu</span>
+          </div>
+          <div class="game-mode-badge">${escapeHtml(g.badge)}</div>
+          <h3>${escapeHtml(g.name)}</h3>
+          <p class="muted small">${escapeHtml(g.description)}</p>
+        </div>`;
+    })
+    .join("");
+
+  const comingSoonCard = `
+    <div class="game-mode-card coming-soon">
+      <div class="game-mode-top">
+        <span class="game-mode-icon">✨</span>
+        <span class="pill">Yakında</span>
+      </div>
+      <div class="game-mode-badge">🧩 YENİ OYUNLAR</div>
+      <h3>Sıradaki Oyun...</h3>
+      <p class="muted small">Aso'nun Boardgamesi tek çatı altında büyümeye hazır! Yeni masa oyunları kolayca eklenebilir.</p>
+    </div>`;
+
+  grid.innerHTML = cardsHtml + comingSoonCard;
+
+  grid.querySelectorAll("[data-home-game]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const nextId = el.dataset.homeGame;
+      if (state.selectedHomeGameMode !== nextId) {
+        state.selectedHomeGameMode = nextId;
+        const meta = getSelectedHomeGame();
+        if (meta && meta.avatars && meta.avatars.length) {
+          state.selectedHomeAvatar = meta.avatars[0].id;
+        }
+        window.patiAudio.playTick();
+        renderHomeGamePicker();
+        renderHomeAvatarPicker();
+      }
+    });
+  });
+
+  // Update Home create box labels to reflect selected game
+  const cur = getSelectedHomeGame();
+  if (cur) {
+    $("home-avatar-heading").textContent =
+      cur.theme === "dogs" ? "🐶 Köpek Karakterini Seç" : "🐱 Kedi Karakterini Seç";
+    $("home-create-title").textContent = `${cur.icon} ${cur.name} Lobisi Kur`;
+    $("home-create-desc").textContent = `${cur.min_players}–${cur.max_players} oyuncu • ${cur.subtitle}`;
+    $("btn-create-room").textContent = `👑 ${cur.name} Lobisi Kur`;
+  }
+}
+
 function renderHomeAvatarPicker() {
   const container = $("home-avatar-picker");
-  container.innerHTML = DEFAULT_AVATARS.map(
-    (av) => `
+  const cur = getSelectedHomeGame();
+  const avatars = (cur && cur.avatars) || DEFAULT_AVATARS;
+  if (!avatars.some((a) => a.id === state.selectedHomeAvatar)) {
+    state.selectedHomeAvatar = avatars[0].id;
+  }
+
+  container.innerHTML = avatars
+    .map(
+      (av) => `
       <div class="avatar-option ${state.selectedHomeAvatar === av.id ? "selected" : ""}" data-avatar="${av.id}">
-        ${window.PatiArt.renderCatSVG(av.id, "normal", 56)}
+        ${window.PatiArt.renderAvatarSVG(av.id, "normal", 56)}
         <span>${av.name}</span>
       </div>`
-  ).join("");
+    )
+    .join("");
 
   container.querySelectorAll(".avatar-option").forEach((el) => {
     el.addEventListener("click", () => {
@@ -271,9 +394,48 @@ function renderLobby() {
   const g = state.game;
   const me = getMe();
   const isHost = me && me.id === g.host_id;
+  const meta = g.game_meta || state.gamesCatalog.find((x) => x.id === g.game_mode) || state.gamesCatalog[0];
+  const minP = meta.min_players || 4;
+  const maxP = meta.max_players || 8;
 
   $("lobby-room-code").textContent = g.code;
   $("lobby-player-count").textContent = g.players.length;
+  $("lobby-max-players").textContent = maxP;
+  $("lobby-min-badge").textContent = `${minP}–${maxP} Oyuncu`;
+  $("lobby-brand-badge").textContent = `ASO'NUN BOARDGAMESİ • ${meta.badge || "LOBİ"}`;
+  $("lobby-game-title").textContent = `${meta.icon || ""} ${meta.name}`;
+  $("lobby-game-subtitle").textContent = meta.subtitle || "";
+  $("lobby-players-heading").textContent =
+    meta.theme === "dogs" ? "Masadaki Köpekler" : "Masadaki Kediler";
+
+  // Game Mode Switcher bar in Lobby
+  const switcher = $("lobby-mode-switcher");
+  if (switcher) {
+    switcher.innerHTML = state.gamesCatalog
+      .map((gm) => {
+        const active = gm.id === g.game_mode;
+        return `
+          <button class="btn ${active ? "btn-gold" : "btn-ghost"} lobby-mode-btn"
+                  data-switch-mode="${gm.id}"
+                  ${!isHost || active ? "disabled" : ""}>
+            <span>${gm.icon} ${escapeHtml(gm.name)}</span>
+            <span class="pill" style="font-size:0.72rem;">${gm.min_players}–${gm.max_players}p</span>
+          </button>`;
+      })
+      .join("");
+
+    if (isHost) {
+      switcher.querySelectorAll("[data-switch-mode]:not(:disabled)").forEach((btn) => {
+        btn.onclick = () => {
+          window.patiAudio.playTick();
+          sendAction("set_game_mode", { game_mode: btn.dataset.switchMode });
+        };
+      });
+    }
+    $("lobby-mode-hint").textContent = isHost
+      ? "Oyun modunu dilediğin an değiştir — herkes otomatik yeni oyuna geçer!"
+      : "Oyun modunu sadece lobi kurucusu değiştirebilir.";
+  }
 
   // Public Online / LAN invite banner
   const lanBanner = $("lan-info-banner");
@@ -308,7 +470,7 @@ function renderLobby() {
       return `
         <div class="lobby-player-row">
           <div class="lobby-player-info">
-            ${window.PatiArt.renderCatSVG(p.avatar_id, "normal", 44)}
+            ${window.PatiArt.renderAvatarSVG(p.avatar_id, "normal", 44)}
             <div>
               <strong>${escapeHtml(p.name)}</strong>
               <div style="display:flex;gap:5px;margin-top:3px;">${badges.join("")}</div>
@@ -326,24 +488,42 @@ function renderLobby() {
   // Host controls vs Guest wait
   $("lobby-host-controls").classList.toggle("hidden", !isHost);
   $("lobby-guest-wait").classList.toggle("hidden", isHost);
-  $("btn-add-bot").disabled = g.players.length >= 8;
-  $("btn-start-game").disabled = g.players.length < 4;
+  $("btn-add-bot").disabled = g.players.length >= maxP;
+  $("btn-start-game").disabled = g.players.length < minP || g.players.length > maxP;
+  $("btn-start-game").textContent =
+    g.game_mode === "havpoly" ? "🎲 HavPoly'yi Başlat!" : "🔫 Soygunu Başlat!";
 
-  // Settings toggle
-  const toggle = $("toggle-powers");
-  toggle.checked = g.use_powers;
-  toggle.disabled = !isHost;
+  // Dynamic game-specific settings panel
+  $("lobby-settings-pati_mafyasi").classList.toggle("hidden", g.game_mode !== "pati_mafyasi");
+  $("lobby-settings-havpoly").classList.toggle("hidden", g.game_mode !== "havpoly");
+
+  if (g.game_mode === "pati_mafyasi") {
+    const toggle = $("toggle-powers");
+    toggle.checked = g.settings ? !!g.settings.use_powers : !!g.use_powers;
+    toggle.disabled = !isHost;
+  } else if (g.game_mode === "havpoly") {
+    const s = g.settings || {};
+    const cashSel = $("hp-setting-cash");
+    const aucToggle = $("hp-setting-auctions");
+    const fastToggle = $("hp-setting-fast");
+    cashSel.value = String(s.starting_cash || 1500);
+    cashSel.disabled = !isHost;
+    aucToggle.checked = s.auctions_enabled !== false;
+    aucToggle.disabled = !isHost;
+    fastToggle.checked = !!s.fast_mode;
+    fastToggle.disabled = !isHost;
+  }
 
   // Lobby avatar switcher
   const usedByOthers = new Set(g.players.filter((p) => !me || p.id !== me.id).map((p) => p.avatar_id));
   const avPicker = $("lobby-avatar-picker");
-  avPicker.innerHTML = g.avatars
+  avPicker.innerHTML = (g.avatars || [])
     .map((av) => {
       const isMine = me && me.avatar_id === av.id;
       const taken = usedByOthers.has(av.id);
       return `
         <div class="avatar-option ${isMine ? "selected" : ""} ${taken ? "taken" : ""}" data-lobby-av="${av.id}">
-          ${window.PatiArt.renderCatSVG(av.id, "normal", 44)}
+          ${window.PatiArt.renderAvatarSVG(av.id, "normal", 44)}
           <span>${av.name}</span>
         </div>`;
     })
@@ -1118,6 +1298,8 @@ function renderGameOverModal() {
     })
     .join("");
 
+  const titleEl = $("gameover-title");
+  if (titleEl) titleEl.textContent = "🏆 SOYGUN SONUCU — FİNAL SIRALAMASI";
   $("gameover-body").innerHTML = `
     ${banner}
     <table class="score-table">
@@ -1129,7 +1311,7 @@ function renderGameOverModal() {
       <tbody>${rows}</tbody>
     </table>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;">
-      ${isHost ? `<button class="btn btn-gold btn-lg" id="btn-rematch">🔄 Lobiye Dön & Tekrar Oyna</button>` : `<span class="muted">Yeni oyun için oda kurucusu bekleniyor...</span>`}
+      ${isHost ? `<button class="btn btn-gold btn-lg" id="btn-rematch">🔄 Lobiye Dön (Tekrar Oyna / Oyun Değiştir)</button>` : `<span class="muted">Yeni oyun için oda kurucusu bekleniyor...</span>`}
     </div>
   `;
 
@@ -1167,25 +1349,28 @@ function escapeHtml(str) {
 // =========================================================================
 
 async function createRoom() {
-  const name = $("input-name").value.trim() || "Don Tekir";
+  const cur = getSelectedHomeGame();
+  const fallbackName = cur && cur.theme === "dogs" ? "Kaptan Aso" : "Don Aso";
+  const name = $("input-name").value.trim() || fallbackName;
   try {
     const res = await apiPost("/api/rooms", {
       name,
       avatar_id: state.selectedHomeAvatar,
+      game_mode: state.selectedHomeGameMode,
     });
     state.roomCode = res.code;
     state.playerId = res.player_id;
     saveSession();
     applyGameState(res.state);
     connectSSE();
-    showToast(`Oda kuruldu! Kod: ${res.code}`);
+    showToast(`${cur ? cur.name : "Oyun"} lobisi kuruldu! Kod: ${res.code}`);
   } catch (err) {
     showToast(err.message, true);
   }
 }
 
 async function joinRoom() {
-  const name = $("input-name").value.trim() || "Kedi Oyuncu";
+  const name = $("input-name").value.trim() || "Oyuncu";
   const code = $("input-room-code").value.trim().toUpperCase();
   if (!code) {
     showToast("Lütfen 4 harfli oda kodunu gir!", true);
@@ -1255,14 +1440,21 @@ async function tryRestoreSession() {
 }
 
 async function init() {
+  window.sendAction = sendAction;
+  renderHomeGamePicker();
   renderHomeAvatarPicker();
 
-  // Fetch server info (for Online public URL / LAN invite URL) and poll briefly if tunnel is still starting
+  // Fetch server info (for Online public URL / LAN invite URL + games catalog)
   const fetchInfo = () =>
     fetch("/api/info")
       .then((r) => r.json())
       .then((info) => {
         state.serverInfo = info;
+        if (info.games && info.games.length) {
+          state.gamesCatalog = info.games;
+          renderHomeGamePicker();
+          renderHomeAvatarPicker();
+        }
         if (state.game && state.game.phase === "LOBBY") renderLobby();
         if (!info.public_url) {
           setTimeout(() => {
@@ -1290,6 +1482,9 @@ async function init() {
   $("btn-start-game").onclick = () => sendAction("start_game");
   $("btn-leave-room").onclick = leaveRoom;
   $("toggle-powers").onchange = (e) => sendAction("update_settings", { use_powers: e.target.checked });
+  $("hp-setting-cash").onchange = (e) => sendAction("update_settings", { starting_cash: Number(e.target.value) });
+  $("hp-setting-auctions").onchange = (e) => sendAction("update_settings", { auctions_enabled: e.target.checked });
+  $("hp-setting-fast").onchange = (e) => sendAction("update_settings", { fast_mode: e.target.checked });
 
   $("btn-copy-invite").onclick = () => {
     const code = state.roomCode;
@@ -1318,16 +1513,31 @@ async function init() {
       if (state.scene3d) state.scene3d.resetCamera();
     };
   }
-  $("btn-toggle-mute").onclick = () => {
+  const toggleMuteAll = () => {
     const muted = window.patiAudio.toggleMute();
-    $("btn-toggle-mute").textContent = muted ? "🔇" : "🔊";
+    const icon = muted ? "🔇" : "🔊";
+    $("btn-toggle-mute").textContent = icon;
+    if ($("hp-btn-toggle-mute")) $("hp-btn-toggle-mute").textContent = icon;
   };
+  $("btn-toggle-mute").onclick = toggleMuteAll;
+  if ($("hp-btn-toggle-mute")) $("hp-btn-toggle-mute").onclick = toggleMuteAll;
 
   // Rulebook modals & tabs
-  const openRules = () => $("modal-rules").classList.remove("hidden");
-  $("btn-open-rules-home").onclick = openRules;
-  $("btn-open-rules-lobby").onclick = openRules;
-  $("btn-open-rules-game").onclick = openRules;
+  const openRules = (defaultTabId = null) => {
+    $("modal-rules").classList.remove("hidden");
+    const targetTab =
+      defaultTabId ||
+      ((state.game && state.game.game_mode === "havpoly") ||
+      (!state.game && state.selectedHomeGameMode === "havpoly")
+        ? "rules-havpoly"
+        : "rules-flow");
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === targetTab));
+    document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === targetTab));
+  };
+  $("btn-open-rules-home").onclick = () => openRules();
+  $("btn-open-rules-lobby").onclick = () => openRules();
+  $("btn-open-rules-game").onclick = () => openRules("rules-flow");
+  if ($("hp-btn-open-rules")) $("hp-btn-open-rules").onclick = () => openRules("rules-havpoly");
 
   document.querySelectorAll("[data-close]").forEach((el) => {
     el.addEventListener("click", () => $(el.dataset.close).classList.add("hidden"));
@@ -1363,8 +1573,8 @@ async function init() {
   ]);
 
   window.addEventListener("resize", () => {
-    if (state.game && state.game.phase !== "LOBBY") {
-      drawAimOverlay();
+    if (state.game && state.game.phase !== "LOBBY" && state.game.game_mode !== "havpoly") {
+      if (typeof drawAimOverlay === "function") drawAimOverlay();
     }
   });
 

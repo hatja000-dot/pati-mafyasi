@@ -3,7 +3,8 @@ chcp 65001 >nul
 cd /d "%~dp0"
 echo.
 echo ============================================================
-echo   PATI MAFYASI - Online Multiplayer Baslatiliyor...
+echo   ASO'NUN BOARDGAMESI - Online Multiplayer Baslatiliyor...
+echo   Oyunlar: Pati Mafyasi + HavPoly (Kopek Monopoly)
 echo   (Oyun acikken bu pencereyi acik birakin!)
 echo ============================================================
 echo.

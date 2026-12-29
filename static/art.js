@@ -268,4 +268,223 @@ function renderLootIconSVG(card) {
     </svg>`;
 }
 
-window.PatiArt = { renderCatSVG, renderLootIconSVG };
+// =========================================================================
+// HavPoly — 8 Bespoke Dog Avatars (Köpek Monopoly)
+// =========================================================================
+
+const DOG_PROFILES = {
+  kaptan_golden: {
+    fur: "#e6a832",
+    ear: "#b9770e",
+    snout: "#fbe7b2",
+    collar: "#c0392b",
+    eye: "#3e2723",
+    ears: "floppy",
+    accessory: "captain",
+    bg: "#f39c12",
+  },
+  baron_husky: {
+    fur: "#5d6d7e",
+    ear: "#34495e",
+    snout: "#f4f6f7",
+    collar: "#2980b9",
+    eye: "#48dbfb",
+    ears: "pointy",
+    accessory: "scarf",
+    mask: true,
+    bg: "#3498db",
+  },
+  pasa_kangal: {
+    fur: "#d5b084",
+    ear: "#4a3728",
+    snout: "#3d2c20",
+    collar: "#8e44ad",
+    eye: "#2c1a0e",
+    ears: "floppy",
+    accessory: "spiked",
+    bg: "#a06d3b",
+  },
+  kontes_poodle: {
+    fur: "#f8d7e8",
+    ear: "#e884b6",
+    snout: "#fff0f6",
+    collar: "#e056a0",
+    eye: "#2c2c38",
+    ears: "fluffy",
+    accessory: "bow",
+    bg: "#e056a0",
+  },
+  dedektif_pug: {
+    fur: "#d2b48c",
+    ear: "#3e2c22",
+    snout: "#3e2c22",
+    collar: "#27ae60",
+    eye: "#1a1a1a",
+    ears: "folded",
+    accessory: "detective",
+    bg: "#27ae60",
+  },
+  samuray_shiba: {
+    fur: "#e07a38",
+    ear: "#b8561b",
+    snout: "#fff3e0",
+    collar: "#c0392b",
+    eye: "#2c1a0e",
+    ears: "pointy",
+    accessory: "bandana",
+    bg: "#e74c3c",
+  },
+  lord_bulldog: {
+    fur: "#a1887f",
+    ear: "#6d4c41",
+    snout: "#efebe9",
+    collar: "#f1c40f",
+    eye: "#212121",
+    ears: "folded",
+    accessory: "tophat",
+    bg: "#8d6e63",
+  },
+  roket_corgi: {
+    fur: "#e69138",
+    ear: "#c46b1a",
+    snout: "#ffffff",
+    collar: "#16a085",
+    eye: "#2c1a0e",
+    ears: "corgi",
+    accessory: "shades",
+    bg: "#1abc9c",
+  },
+};
+
+function renderDogSVG(avatarId, state = "normal", size = 84) {
+  const d = DOG_PROFILES[avatarId] || DOG_PROFILES.kaptan_golden;
+  const isBankrupt = state === "bankrupt" || state === "eliminated";
+  const isJailed = state === "jail";
+  const uid = `dog_${avatarId}_${size}_${Math.floor(Math.random() * 10000)}`;
+
+  let earsSvg = "";
+  if (d.ears === "pointy") {
+    earsSvg = `
+      <polygon points="22,46 18,16 42,32" fill="${d.ear}" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="78,46 82,16 58,32" fill="${d.ear}" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="25,40 23,23 37,33" fill="#f5cba7" opacity="0.8"/>
+      <polygon points="75,40 77,23 63,33" fill="#f5cba7" opacity="0.8"/>`;
+  } else if (d.ears === "corgi") {
+    earsSvg = `
+      <ellipse cx="26" cy="28" rx="11" ry="18" transform="rotate(-18 26 28)" fill="${d.fur}" stroke="#1a1a1a" stroke-width="2"/>
+      <ellipse cx="74" cy="28" rx="11" ry="18" transform="rotate(18 74 28)" fill="${d.fur}" stroke="#1a1a1a" stroke-width="2"/>
+      <ellipse cx="26" cy="30" rx="6" ry="11" transform="rotate(-18 26 30)" fill="#fadbd8"/>
+      <ellipse cx="74" cy="30" rx="6" ry="11" transform="rotate(18 74 30)" fill="#fadbd8"/>`;
+  } else if (d.ears === "fluffy") {
+    earsSvg = `
+      <circle cx="20" cy="48" r="11" fill="${d.ear}" stroke="#1a1a1a" stroke-width="1.8"/>
+      <circle cx="19" cy="60" r="10" fill="${d.ear}" stroke="#1a1a1a" stroke-width="1.8"/>
+      <circle cx="80" cy="48" r="11" fill="${d.ear}" stroke="#1a1a1a" stroke-width="1.8"/>
+      <circle cx="81" cy="60" r="10" fill="${d.ear}" stroke="#1a1a1a" stroke-width="1.8"/>
+      <circle cx="50" cy="28" r="12" fill="${d.fur}" stroke="#1a1a1a" stroke-width="1.8"/>`;
+  } else if (d.ears === "folded") {
+    earsSvg = `
+      <path d="M24 38 Q12 36 16 54 Q23 52 28 45 Z" fill="${d.ear}" stroke="#1a1a1a" stroke-width="2"/>
+      <path d="M76 38 Q88 36 84 54 Q77 52 72 45 Z" fill="${d.ear}" stroke="#1a1a1a" stroke-width="2"/>`;
+  } else {
+    // floppy
+    earsSvg = `
+      <ellipse cx="21" cy="54" rx="10" ry="19" transform="rotate(12 21 54)" fill="${d.ear}" stroke="#1a1a1a" stroke-width="2"/>
+      <ellipse cx="79" cy="54" rx="10" ry="19" transform="rotate(-12 79 54)" fill="${d.ear}" stroke="#1a1a1a" stroke-width="2"/>`;
+  }
+
+  let eyesSvg = "";
+  if (isBankrupt) {
+    eyesSvg = `
+      <g stroke="#1a1a1a" stroke-width="3" stroke-linecap="round">
+        <line x1="33" y1="47" x2="43" y2="57"/><line x1="43" y1="47" x2="33" y2="57"/>
+        <line x1="57" y1="47" x2="67" y2="57"/><line x1="67" y1="47" x2="57" y2="57"/>
+      </g>`;
+  } else if (d.accessory === "shades") {
+    eyesSvg = `
+      <rect x="26" y="45" width="21" height="12" rx="4" fill="#111" stroke="#ffd875" stroke-width="1.8"/>
+      <rect x="53" y="45" width="21" height="12" rx="4" fill="#111" stroke="#ffd875" stroke-width="1.8"/>
+      <line x1="47" y1="50" x2="53" y2="50" stroke="#ffd875" stroke-width="2"/>`;
+  } else {
+    eyesSvg = `
+      <circle cx="38" cy="51" r="5.5" fill="${d.eye}" stroke="#111" stroke-width="1.4"/>
+      <circle cx="62" cy="51" r="5.5" fill="${d.eye}" stroke="#111" stroke-width="1.4"/>
+      <circle cx="36.5" cy="49" r="2" fill="#fff"/>
+      <circle cx="60.5" cy="49" r="2" fill="#fff"/>`;
+  }
+
+  let accSvg = "";
+  if (d.accessory === "captain") {
+    accSvg = `
+      <path d="M26 32 Q50 18 74 32 L70 22 Q50 12 30 22 Z" fill="#f8f9f9" stroke="#1b2631" stroke-width="2"/>
+      <rect x="28" y="30" width="44" height="5" rx="2" fill="#1b2631"/>
+      <circle cx="50" cy="24" r="3.2" fill="#f1c40f"/>`;
+  } else if (d.accessory === "tophat") {
+    accSvg = `
+      <rect x="26" y="30" width="48" height="5" rx="2.5" fill="#1a1a22" stroke="#000" stroke-width="1.5"/>
+      <rect x="34" y="12" width="32" height="19" rx="3" fill="#22222e" stroke="#000" stroke-width="1.5"/>
+      <rect x="34" y="25" width="32" height="4" fill="#e8b959"/>
+      <circle cx="62" cy="51" r="8" fill="none" stroke="#ffd875" stroke-width="2"/>`;
+  } else if (d.accessory === "bow") {
+    accSvg = `
+      <polygon points="50,24 38,17 40,29" fill="#e056a0" stroke="#111" stroke-width="1.4"/>
+      <polygon points="50,24 62,17 60,29" fill="#e056a0" stroke="#111" stroke-width="1.4"/>
+      <circle cx="50" cy="24" r="3.5" fill="#ffd875" stroke="#111" stroke-width="1.2"/>`;
+  } else if (d.accessory === "bandana") {
+    accSvg = `
+      <path d="M25 38 Q50 31 75 38 L73 43 Q50 36 27 43 Z" fill="#c0392b" stroke="#1a1a1a" stroke-width="1.5"/>
+      <circle cx="50" cy="37" r="3" fill="#f1c40f"/>`;
+  } else if (d.accessory === "detective") {
+    accSvg = `
+      <path d="M24 35 Q50 20 76 35 Z" fill="#6e5a44" stroke="#1a1a1a" stroke-width="1.8"/>
+      <ellipse cx="50" cy="35" rx="28" ry="4" fill="#52412f" stroke="#1a1a1a" stroke-width="1.5"/>`;
+  }
+
+  const jailBars = isJailed
+    ? `<g stroke="rgba(220,230,240,0.85)" stroke-width="3.2">
+         <line x1="25" y1="12" x2="25" y2="92"/>
+         <line x1="42" y1="10" x2="42" y2="94"/>
+         <line x1="58" y1="10" x2="58" y2="94"/>
+         <line x1="75" y1="12" x2="75" y2="92"/>
+       </g>`
+    : "";
+
+  return `
+    <svg viewBox="0 0 100 100" width="${size}" height="${size}" class="cat-svg dog-svg ${isBankrupt ? "svg-dead" : ""}">
+      <defs>
+        <radialGradient id="${uid}" cx="50%" cy="40%" r="55%">
+          <stop offset="0%" stop-color="${d.bg}" stop-opacity="0.38"/>
+          <stop offset="100%" stop-color="#141821" stop-opacity="0.96"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="52" r="46" fill="url(#${uid})" stroke="rgba(232,185,89,0.5)" stroke-width="2.2"/>
+      <!-- Collar / Body -->
+      <path d="M20 92 Q28 77 50 77 Q72 77 80 92 Z" fill="${d.fur}" stroke="#1a1a1a" stroke-width="1.6"/>
+      <path d="M30 78 Q50 85 70 78 L68 85 Q50 92 32 85 Z" fill="${d.collar}" stroke="#111" stroke-width="1.4"/>
+      <circle cx="50" cy="87" r="4.5" fill="#ffd875" stroke="#5d4037" stroke-width="1.3"/>
+      ${earsSvg}
+      <!-- Head -->
+      <ellipse cx="50" cy="55" rx="27" ry="24" fill="${d.fur}" stroke="#1a1a1a" stroke-width="2"/>
+      ${d.mask ? `<path d="M28 52 Q50 38 72 52 Q68 74 50 76 Q32 74 28 52 Z" fill="${d.snout}"/>` : ""}
+      <!-- Snout -->
+      <ellipse cx="50" cy="64" rx="14" ry="10.5" fill="${d.snout}" stroke="#1a1a1a" stroke-width="1.4"/>
+      ${eyesSvg}
+      <!-- Dog Nose -->
+      <ellipse cx="50" cy="60" rx="6.2" ry="4.4" fill="#1b1b1f"/>
+      <ellipse cx="48.5" cy="58.8" rx="1.8" ry="1.1" fill="rgba(255,255,255,0.45)"/>
+      <!-- Happy Mouth & Tongue -->
+      <path d="M43 67 Q50 72 57 67" stroke="#1a1a1a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      ${!isBankrupt ? `<path d="M47 69 Q50 76 53 69 Z" fill="#ff7675" stroke="#1a1a1a" stroke-width="1"/>` : ""}
+      ${accSvg}
+      ${jailBars}
+    </svg>`;
+}
+
+function renderAvatarSVG(avatarId, state = "normal", size = 84) {
+  if (DOG_PROFILES[avatarId]) {
+    return renderDogSVG(avatarId, state, size);
+  }
+  return renderCatSVG(avatarId, state, size);
+}
+
+window.PatiArt = { renderCatSVG, renderDogSVG, renderAvatarSVG, renderLootIconSVG };
