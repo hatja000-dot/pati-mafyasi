@@ -21,6 +21,7 @@ import subprocess
 import sys
 import threading
 import time
+import webbrowser
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -28,7 +29,8 @@ from urllib.parse import parse_qs, urlparse
 from engine.hub import HubRoom
 from engine.registry import DEFAULT_GAME_MODE, PLATFORM_NAME, list_games_public
 
-BASE_DIR = Path(__file__).resolve().parent
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 STATIC_DIR = BASE_DIR / "static"
 ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 PUBLIC_URL_STATE: dict[str, str | None] = {"url": os.environ.get("PUBLIC_URL") or None}
@@ -52,9 +54,10 @@ class RoomManager:
         host_name: str,
         host_avatar: str | None = None,
         game_mode: str = DEFAULT_GAME_MODE,
+        host_cosmetics: dict[str, Any] | None = None,
     ) -> tuple[HubRoom, str]:
         code = self.generate_code()
-        room = HubRoom(code, host_name, host_avatar, game_mode=game_mode)
+        room = HubRoom(code, host_name, host_avatar, game_mode=game_mode, host_cosmetics=host_cosmetics)
         self.rooms[code] = room
         self.subscribers[code] = []
         return room, room.host_id
@@ -321,7 +324,8 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             name = str(data.get("name", "")).strip()
             avatar_id = data.get("avatar_id")
             game_mode = str(data.get("game_mode") or DEFAULT_GAME_MODE)
-            room, player_id = manager.create_room(name, avatar_id, game_mode=game_mode)
+            cosmetics = data.get("cosmetics") if isinstance(data.get("cosmetics"), dict) else None
+            room, player_id = manager.create_room(name, avatar_id, game_mode=game_mode, host_cosmetics=cosmetics)
             await send_json(writer, 200, {
                 "code": room.code,
                 "player_id": player_id,
@@ -344,7 +348,8 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
                 data = json.loads(body_bytes.decode("utf-8") or "{}")
                 name = str(data.get("name", "")).strip()
                 avatar_id = data.get("avatar_id")
-                player = room.add_player(name, avatar_id)
+                cosmetics = data.get("cosmetics") if isinstance(data.get("cosmetics"), dict) else None
+                player = room.add_player(name, avatar_id, cosmetics=cosmetics)
                 manager.broadcast(room)
                 await send_json(writer, 200, {
                     "code": room.code,
@@ -484,22 +489,49 @@ def start_online_tunnel(port: int) -> dict[str, Any]:
     return holder
 
 
-async def run_server(host: str = "0.0.0.0", port: int = 8765, enable_online: bool = False) -> None:
+def pick_available_port(preferred: int = 8765) -> int:
+    for candidate in [preferred] + list(range(8765, 8810)):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("0.0.0.0", candidate))
+                return candidate
+            except OSError:
+                continue
+    return preferred
+
+
+async def run_server(
+    host: str = "0.0.0.0",
+    port: int = 8765,
+    enable_online: bool = False,
+    auto_open: bool = False,
+) -> None:
     server = await asyncio.start_server(lambda r, w: handle_client(r, w, port), host, port)
     bot_task = asyncio.create_task(bot_and_timer_loop())
     tunnel_holder = start_online_tunnel(port) if enable_online else None
     lan_ips = get_lan_ips()
-    print("=" * 60)
-    print(f"  {PLATFORM_NAME.upper()} — Çok Oyunlu Masa Oyunu Sunucusu")
-    print("  Oyunlar: Pati Mafyası (Kedi) • HavPoly (Köpek Monopoly)")
-    print("=" * 60)
-    print(f"  Yerel Adres : http://localhost:{port}")
+    local_url = f"http://localhost:{port}"
+    print("=" * 62)
+    print(f"  {PLATFORM_NAME.upper()} — Multiplayer Tabletop Game Server")
+    print("  Games: Paw Mafia (Pati Mafyası) • HavPoly")
+    print("=" * 62)
+    print(f"  Local URL   : {local_url}")
     for ip in lan_ips:
-        print(f"  Ağ (Wi-Fi)  : http://{ip}:{port}")
+        print(f"  Wi-Fi / LAN : http://{ip}:{port}")
     if enable_online:
-        print("  İnternet    : Online tünel bağlantısı açılıyor...")
-    print("=" * 60)
+        print("  Online Link : Opening public HTTPS tunnel for friends...")
+    print("  Tip         : Keep this window open while playing!")
+    print("=" * 62)
     sys.stdout.flush()
+
+    if auto_open:
+        def _open_browser() -> None:
+            time.sleep(0.85)
+            try:
+                webbrowser.open(local_url)
+            except Exception:
+                pass
+        threading.Thread(target=_open_browser, daemon=True).start()
 
     try:
         async with server:
@@ -513,9 +545,16 @@ async def run_server(host: str = "0.0.0.0", port: int = 8765, enable_online: boo
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", "8765"))
-    enable_online = "--online" in sys.argv or os.environ.get("ONLINE") == "1"
+    pref_port = int(os.environ.get("PORT", "8765"))
+    port = pick_available_port(pref_port) if IS_FROZEN else pref_port
+    # Frozen EXE automatically starts online friends tunnel & opens browser (pass --local / --no-open to disable)
+    enable_online = (
+        "--online" in sys.argv
+        or os.environ.get("ONLINE") == "1"
+        or (IS_FROZEN and "--local" not in sys.argv)
+    )
+    auto_open = (IS_FROZEN and "--no-open" not in sys.argv) or "--open" in sys.argv
     try:
-        asyncio.run(run_server("0.0.0.0", port, enable_online=enable_online))
+        asyncio.run(run_server("0.0.0.0", port, enable_online=enable_online, auto_open=auto_open))
     except KeyboardInterrupt:
-        print("\nSunucu kapatıldı.")
+        print("\nServer stopped.")

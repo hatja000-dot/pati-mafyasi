@@ -1,33 +1,23 @@
-# 🎲 ASO'NUN BOARDGAMESİ — Çok Oyunlu Online Masa Oyunu Platformu
+# BATU BOARD — Paw Mafia & HavPoly (3D Multiplayer Tabletop)
 
-Tek lobi, tek oda kodu, tek link altında birden fazla gerçek zamanlı online masa oyunu!
+3D browser-based multiplayer tabletop board games (**Paw Mafia** & **HavPoly**) powered by Three.js + zero-dependency Python asyncio server.
 
-## Dahili Oyunlar
-1. **🔫 Pati Mafyası (4–8 Oyuncu • Kedi Mafyası):**
-   - Bire bir **Ca$h 'n Guns 2. Edisyon** kuralları, 64 kartlık ganimet destesi, 16 özel pati gücü, 3D WebGL (Three.js) masaüstü ve blöf yapan akıllı botlar.
-2. **🦴 HavPoly (2–6 Oyuncu • Köpek Monopoly):**
-   - 40 karelik köpek mahallesi tahtası, 8 özel köpek avatarı, 16 Hav Şans + 16 Kemik Sandığı kartı, çift zar & Barınak (Kodes), açık artırma, eşit kurallı Kulübe/Villa inşası, ipotek, oyuncular arası takas ve akıllı köpek botları.
+## Quick Play (Windows `.exe`)
+1. Download **`dist/BATU_BOARD.exe`** (or run `python server.py --online`).
+2. Double-click **`BATU_BOARD.exe`** — it automatically opens the game in your browser and creates:
+   - **Local URL:** `http://localhost:8765`
+   - **Wi-Fi / LAN URL** for friends on the same network
+   - **Public Online HTTPS Link** (`https://*.lhr.life`) shown directly in the console & lobby so friends anywhere in the world can join with one click + the 4-letter Room Code!
 
-## Tek Çatı Lobi Özellikleri
-- Lobi kurarken oynanacak oyunu seç (**Pati Mafyası** veya **HavPoly**).
-- Oyun bitip lobiye dönünce oda dağılmadan kurucu üst bardan diğer oyuna geçebilir.
-- **Sıfır Harici Bağımlılık:** Sadece Python 3.11 standart kütüphanesi ile çalışır (`pip install` gerektirmez).
-
-## Çalıştırma
-
-### 1) Kendi Bilgisayarından Anında Online Linkle Oynamak
-`online_baslat.bat` dosyasına çift tıkla veya:
-```powershell
+## Run From Source (Python 3.11+)
+```bash
 python server.py --online
 ```
+No pip dependencies required to run from source!
 
-### 2) 7/24 Kalıcı Ücretsiz Web Linki (Render.com)
-Proje `render.yaml`, `Dockerfile`, `Procfile` ve `/health` ile Render'a doğrudan hazırdır:
-1. GitHub'daki `pati-mafyasi` reposuna gönder (`git push origin main`).
-2. https://dashboard.render.com adresinden GitHub ile giriş yap → **New +** → **Blueprint** → `pati-mafyasi` reposunu seç → **Apply** (zaten bağlıysa her `git push` sonrası otomatik güncellenir).
-
-## Testleri Çalıştırma
-```powershell
-python tests/test_engine.py
-python tests/test_hub_and_havpoly.py
-```
+## Controls (Paw Mafia 3D)
+- **Click cards / loot / revolver / rival role cards:** Pick up & spin 360° in 3D physics inspect (`ESC` or click outside to put down)
+- **`R` (while inspecting revolver):** Swing out 6-chamber cylinder, spin & snap shut (requires both hands intact!)
+- **`1`–`6`:** 3D Cat-Paw hand gestures
+- **`V`:** Toggle `FPS` / `TABLE` camera
+- **Main Menu → `⚙️ Settings`:** Switch language (**English** / **Türkçe**), **High / Max FPS** graphics, and sound

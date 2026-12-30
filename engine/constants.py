@@ -7,7 +7,6 @@ MAX_ROUNDS = 8
 MIN_PLAYERS = 4
 MAX_PLAYERS = 8
 DEFAULT_MAX_WOUNDS = 3
-UNBREAKABLE_MAX_WOUNDS = 5
 DIAMOND_MAJORITY_BONUS = 60_000
 
 # Exact 2nd Edition Painting Set Payout Table (count -> total value)
@@ -198,13 +197,6 @@ SPECIAL_POWERS = {
         "en_name": "The Stealthy",
         "badge": "🥷",
         "description": "Cesaret testinde eğildiğinde, masada varsa anında bir $10.000 banknotu gizlice cebe indirirsin.",
-    },
-    "unbreakable": {
-        "id": "unbreakable",
-        "name": "Yıkılmaz Tekir",
-        "en_name": "The Unbreakable",
-        "badge": "🛡️",
-        "description": "Standart 3 yara yerine ancak 5. yarayı aldığında oyun dışı kalırsın.",
     },
     "vulture": {
         "id": "vulture",

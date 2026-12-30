@@ -45,7 +45,7 @@ def test_exact_64_card_deck() -> None:
     for cnt, val in enumerate(expected_paintings):
         assert calculate_painting_score(cnt) == val
 
-    assert len(SPECIAL_POWERS) == 16
+    assert len(SPECIAL_POWERS) == 15
 
 
 def test_secret_redaction_and_simultaneous_shootout() -> None:
@@ -104,9 +104,9 @@ def test_lucky_man_unbreakable_vulture_and_scoring() -> None:
     room.start_game(room.host_id)
     p1 = room.players[0]
 
-    # Force specific powers
+    # Force specific powers (Unbreakable removed — max wounds is strictly 3 for all roles!)
     p1.power = "lucky_man"
-    p2.power = "unbreakable"
+    p2.power = "greedy"
     p3.power = "collector"
     p4.power = "vulture"
     room.phase = "CHOOSE_BULLET"
@@ -125,7 +125,13 @@ def test_lucky_man_unbreakable_vulture_and_scoring() -> None:
         room.choose_courage(p.id, "STAY")
 
     assert p1.wounds == 0 and p1.standing is True
-    assert p2.max_wounds == 5
+    assert p2.max_wounds == 3
+    from engine.constants import SPECIAL_POWERS
+    assert "unbreakable" not in SPECIAL_POWERS
+    # Verify Medkit heals 2 wounds -> sets both eye & arm bandages!
+    p2.wounds = 2
+    room._apply_picked_loot(p2, {"id": "mk_test", "type": "medkit", "value": 0, "label": "İlk Yardım"})
+    assert p2.wounds == 0 and p2.healed_eye_bandage is True and p2.healed_arm_bandage is True
 
     # Test Collector + Diamond Majority Scoring
     p3.loot = [{"id": "d1", "type": "diamond", "value": 5_000, "label": "Elmas"}]

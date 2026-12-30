@@ -1,74 +1,255 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASO'NUN BOARDGAMESİ — Çok Oyunlu Masa Oyunu Platformu</title>
+  <title>BATU BOARD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Outfit:wght@400;500;600;700;800&family=Rubik:ital,wght@0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/lobby_theme.css" />
 </head>
-<body>
+<body class="aso-dark-view">
+  <!-- Shared Pati Parası Paw Coin SVG Symbol -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="pawCoinGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff099" />
+        <stop offset="48%" stop-color="#ffcb3d" />
+        <stop offset="100%" stop-color="#d48806" />
+      </linearGradient>
+      <symbol id="icon-paw-coin" viewBox="0 0 28 28">
+        <circle cx="14" cy="14" r="13" fill="url(#pawCoinGrad)" stroke="#9a5c00" stroke-width="1.6" />
+        <circle cx="14" cy="14" r="10.2" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1" />
+        <path d="M14 15.1c-2.2 0-4.1 1.5-4.4 3.4-.2 1.2.7 2.4 2.1 2.4.8 0 1.6-.3 2.3-.3s1.5.3 2.3.3c1.3 0 2.3-1.2 2.1-2.4-.3-1.9-2.2-3.4-4.4-3.4Z" fill="#7a4500" />
+        <ellipse cx="9.2" cy="12.5" rx="1.65" ry="2.2" transform="rotate(-20 9.2 12.5)" fill="#7a4500" />
+        <ellipse cx="12.4" cy="10.1" rx="1.6" ry="2.2" transform="rotate(-6 12.4 10.1)" fill="#7a4500" />
+        <ellipse cx="15.8" cy="10.1" rx="1.6" ry="2.2" transform="rotate(8 15.8 10.1)" fill="#7a4500" />
+        <ellipse cx="18.9" cy="12.5" rx="1.65" ry="2.15" transform="rotate(22 18.9 12.5)" fill="#7a4500" />
+      </symbol>
+    </defs>
+  </svg>
+
   <div id="app">
     <!-- Toast Notifications -->
     <div id="toast-container"></div>
 
     <!-- ============================================================ -->
-    <!-- HOME SCREEN (Game Selection + Create / Join Room)             -->
+    <!-- HOME SCREEN (Fortnite-Style Console Lobby + 3D Cat Studio)   -->
     <!-- ============================================================ -->
     <section id="view-home" class="view active">
-      <div class="home-shell">
-        <header class="brand-header">
-          <div class="brand-badge">🎲 ÇOK OYUNLU MASA OYUNU PLATFORMU</div>
-          <h1 class="brand-title">ASO'NUN BOARDGAMESİ</h1>
-          <p class="brand-subtitle">
-            Tek lobi, tek oda kodu, birden fazla masa oyunu!
-            Lobi kurarken oyununu seç, oyun bitince aynı ekiple başka oyuna geç.
-          </p>
+      <!-- Dynamic Top-Down Game Board Hero Backdrops -->
+      <div class="aso-hero-backdrop" aria-hidden="true">
+        <img class="aso-hero-img active" data-bg-id="pati_mafyasi" src="/assets/pati-mafyasi-board.jpg" alt="" />
+        <img class="aso-hero-img" data-bg-id="havpoly" src="/assets/havpoly-board.jpg" alt="" />
+        <img class="aso-hero-img" data-bg-id="pati_yarisi" src="/assets/pati-yarisi-board.jpg" alt="" />
+        <img class="aso-hero-img" data-bg-id="kemik_avi" src="/assets/kemik-avi-board.jpg" alt="" />
+        <div class="aso-hero-scrim"></div>
+      </div>
+
+      <div class="aso-lobby-shell">
+        <!-- Top Console HUD -->
+        <header class="aso-top-hud">
+          <div class="aso-brand-lockup">
+            <span class="aso-studio-mark">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 13.4c-2.6 0-4.9 1.8-5.3 4.1-.3 1.5.9 2.9 2.5 2.9 1 0 1.9-.4 2.8-.4s1.8.4 2.8.4c1.6 0 2.8-1.4 2.5-2.9-.4-2.3-2.7-4.1-5.3-4.1Z"/>
+                <ellipse cx="6.2" cy="10.2" rx="2.1" ry="2.8" transform="rotate(-20 6.2 10.2)"/>
+                <ellipse cx="10.1" cy="7.2" rx="2" ry="2.8" transform="rotate(-6 10.1 7.2)"/>
+                <ellipse cx="14.2" cy="7.2" rx="2" ry="2.8" transform="rotate(8 14.2 7.2)"/>
+                <ellipse cx="18" cy="10.3" rx="2.1" ry="2.7" transform="rotate(24 18 10.3)"/>
+              </svg>
+              BATU
+            </span>
+            <span class="aso-brand-name">BATU BOARD</span>
+          </div>
+
+          <nav class="aso-hud-nav" aria-label="Setup Steps">
+            <button type="button" class="aso-nav-tab step-pill active" data-home-step="1">
+              <span class="step-idx">01</span> <span data-i18n="nav_game">GAME</span>
+            </button>
+            <button type="button" class="aso-nav-tab step-pill" data-home-step="2">
+              <span class="step-idx">02</span> <span data-i18n="nav_character">CHARACTER</span>
+            </button>
+            <button type="button" class="aso-nav-tab step-pill" data-home-step="3">
+              <span class="step-idx">03</span> <span data-i18n="nav_table">TABLE</span>
+            </button>
+          </nav>
+
+          <div class="aso-hud-right">
+            <button class="coin-pill" id="btn-hud-coins" type="button" title="Paw Coins">
+              <svg class="paw-coin-svg" width="22" height="22"><use href="#icon-paw-coin" /></svg>
+              <span data-pati-coins>350</span>
+            </button>
+
+            <button type="button" id="btn-hud-quick-join" class="aso-hud-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="7.5" cy="15.5" r="4.5" />
+                <path d="m21 2-9.6 9.6" />
+                <path d="m15.5 7.5 3 3L22 7l-3-3" />
+              </svg>
+              <span data-i18n="join_with_code">Join Code</span>
+            </button>
+
+            <button type="button" id="btn-open-settings" class="aso-hud-btn" title="Settings">
+              ⚙️ <span data-i18n="settings_btn">Settings</span>
+            </button>
+
+            <div class="aso-player-chip">
+              <span class="aso-player-dot" id="hud-avatar-letter">B</span>
+              <span id="hud-player-name">Batu</span>
+            </div>
+          </div>
         </header>
 
-        <!-- Game Mode Picker (Selected when creating a lobby) -->
-        <div class="panel hub-games-panel">
-          <div class="panel-header">
-            <h2>🎮 Lobi Kurarken Oynanacak Oyunu Seç</h2>
-            <span class="pill pill-gold">2 Aktif Oyun</span>
-          </div>
-          <div id="home-games-grid" class="games-picker-grid"></div>
-        </div>
-
-        <div class="home-grid">
-          <div class="panel home-card">
-            <h2 id="home-avatar-heading">🐾 Karakterini Seç</h2>
-            <div class="form-group">
-              <label for="input-name">Oyuncu Lakabın</label>
-              <input id="input-name" type="text" maxlength="18" placeholder="Örn: Aso" autocomplete="off" />
+        <!-- STEP 1: Choose Game Mode (Fortnite Discover Shelf) -->
+        <div id="home-step-1" class="home-step-pane active">
+          <section class="aso-hero-info">
+            <div class="aso-hero-badges">
+              <span class="aso-epic-pill" data-i18n="made_by_batu">BATU ORIGINAL</span>
+              <span class="aso-genre-pill" id="home-hero-genre" data-i18n="genre_pm">CA$H 'N GUNS · BLUFF</span>
             </div>
-            <div id="home-avatar-picker" class="avatar-grid"></div>
-          </div>
 
-          <div class="panel home-card">
-            <h2>🎲 Masaya Otur</h2>
-            <div class="home-action-box">
-              <h3 id="home-create-title">Yeni Lobi Kur</h3>
-              <p id="home-create-desc" class="muted">Seçili oyun moduyla oda aç, arkadaşlarını kodla davet et veya akıllı bot ekle.</p>
-              <button id="btn-create-room" class="btn btn-gold btn-lg full-width">
-                👑 Seçili Oyunla Lobi Kur
+            <h1 class="aso-hero-title" id="home-hero-title" data-i18n="title_pm">PAW MAFIA</h1>
+            <p class="aso-hero-desc" id="home-hero-desc" data-i18n="desc_pm">
+              8 rounds, 64 loot cards, 3 live bullets, 5 bluffs. Aim your revolver, test your nerve, and walk away the richest cat at the table!
+            </p>
+
+            <div class="aso-hero-meta">
+              <span class="aso-meta-item" id="home-hero-players" data-i18n="players_meta">4–8 Players</span>
+              <span class="aso-meta-item" style="color:#ffe394;">
+                <svg class="paw-coin-svg" width="16" height="16"><use href="#icon-paw-coin" /></svg>
+                <span>+100</span>
+              </span>
+            </div>
+
+            <div class="aso-hero-actions">
+              <button type="button" id="btn-step1-next" class="aso-btn-play">
+                <span data-i18n="play_now">PLAY</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+              <button type="button" id="btn-home-quick-join" class="aso-btn-sec" data-i18n="join_with_code">
+                JOIN CODE
               </button>
             </div>
+          </section>
 
-            <div class="divider"><span>VEYA</span></div>
+          <section class="aso-shelf-wrap" aria-label="Game modes">
+            <h2 class="aso-shelf-title" data-i18n="made_by_batu">BATU ORIGINAL</h2>
+            <div id="home-games-grid" class="aso-shelf-row"></div>
+          </section>
+        </div>
 
-            <div class="home-action-box">
-              <h3>Mevcut Odaya Katıl</h3>
-              <p class="muted small" style="margin-bottom:8px;">Oda kodunu girince odanın aktif oyununa otomatik bağlanırsın.</p>
-              <div class="join-row">
-                <input id="input-room-code" type="text" maxlength="6" placeholder="ODA KODU (ÖRN: K7P4)" class="code-input" />
-                <button id="btn-join-room" class="btn btn-emerald">Katıl</button>
+        <!-- STEP 2: Account 3D Cat Character + Visual-Only Shop -->
+        <div id="home-step-2" class="home-step-pane">
+          <div class="char-studio-layout">
+            <div class="stage-3d-card">
+              <div class="canvas-wrap" id="char3dHost" aria-label="Döndürülebilir 3D kedi karakteri"></div>
+
+              <div class="preview-banner" id="previewBanner">
+                <span id="previewBannerText"></span>
+                <button class="aso-hud-btn" id="clearPreviewBtn" type="button" style="padding:3px 10px;font-size:11.5px;">Kapat</button>
+              </div>
+
+              <div class="stage-bottom-bar">
+                <div class="fur-picker" aria-label="Kedi türü">
+                  <span>Tüy</span>
+                  <button type="button" class="fur-dot active" data-fur="tabby" style="background:linear-gradient(135deg,#d6833c,#8a4818)" title="Tekir"></button>
+                  <button type="button" class="fur-dot" data-fur="tuxedo" style="background:linear-gradient(135deg,#1d222b 55%,#f2f4f8 55%)" title="Smokin"></button>
+                  <button type="button" class="fur-dot" data-fur="siamese" style="background:linear-gradient(135deg,#e9dcc6 55%,#523b2c 55%)" title="Siyam"></button>
+                  <button type="button" class="fur-dot" data-fur="british" style="background:#6d7888" title="British Gri"></button>
+                  <button type="button" class="fur-dot" data-fur="van" style="background:#f5f6fa" title="Van Kedisi"></button>
+                </div>
+
+                <div class="inline-name-box">
+                  <label for="input-name">ADIN</label>
+                  <input id="input-name" class="inline-name-input" type="text" maxlength="18" value="Batu" placeholder="Lakabın" autocomplete="off" />
+                </div>
               </div>
             </div>
 
-            <div class="home-footer-links">
-              <button id="btn-open-rules-home" class="btn btn-ghost full-width">
-                📖 Oyun Kuralları (Pati Mafyası & HavPoly)
-              </button>
+            <div class="shop-panel">
+              <div class="shop-top-area">
+                <div class="shop-header">
+                  <div class="mode-switch" role="tablist">
+                    <button class="mode-switch-btn active" data-panel-mode="shop" type="button">Mağaza</button>
+                    <button class="mode-switch-btn" data-panel-mode="wardrobe" type="button">Dolabım</button>
+                  </div>
+
+                  <div class="cat-tabs" role="tablist">
+                    <button class="cat-btn active" data-cat="hat" type="button">Şapka</button>
+                    <button class="cat-btn" data-cat="outfit" type="button">Kıyafet</button>
+                    <button class="cat-btn" data-cat="acc" type="button">Aksesuar</button>
+                    <button class="cat-btn" data-cat="weapon" type="button">Silah</button>
+                  </div>
+                </div>
+
+                <div class="items-grid" id="cosmeticsGrid"></div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div class="buy-bar" id="buyBar">
+                  <div class="buy-bar-info">
+                    <span id="buyItemTitle"></span>
+                    <small id="buyItemHint"></small>
+                  </div>
+                  <button class="btn-buy-sm" id="buyConfirmBtn" type="button">
+                    SATIN AL
+                    <svg class="paw-coin-svg" width="18" height="18"><use href="#icon-paw-coin" /></svg>
+                    <span id="buyItemPrice">0</span>
+                  </button>
+                </div>
+
+                <div class="shop-footer">
+                  <button type="button" id="btn-step2-back" class="aso-btn-sec" style="padding:10px 18px;font-size:17px;">GERİ</button>
+                  <button type="button" id="btn-step2-next" class="aso-btn-play" style="padding:10px 28px;font-size:20px;">
+                    MASAYA GEÇ
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Hidden legacy hooks kept harmless for compatibility -->
+          <div id="home-avatar-picker" class="hidden"></div>
+          <div id="home-avatar-preview" class="hidden"></div>
+        </div>
+
+        <!-- STEP 3: Create Real Lobby or Join Room -->
+        <div id="home-step-3" class="home-step-pane">
+          <div class="aso-step3-panel">
+            <div class="aso-step3-head">
+              <h2 class="aso-step3-title">MASA KUR VEYA KATIL</h2>
+              <div id="step3-player-pass" class="aso-pass-pill"></div>
+            </div>
+
+            <div class="aso-split-grid">
+              <div class="aso-option-card">
+                <div>
+                  <h3 id="home-create-title">PATİ MAFYASI</h3>
+                  <p>Yeni çok oyunculu oda aç, bot ekle veya arkadaşlarını davet et.</p>
+                </div>
+                <button id="btn-create-room" class="aso-btn-play" type="button" style="width:100%;">
+                  LOBİ KUR
+                </button>
+              </div>
+
+              <div class="aso-option-card">
+                <div>
+                  <h3>ODAYA KATIL</h3>
+                  <p>Arkadaşının paylaştığı 4 harfli oda kodunu girip masaya bağlan.</p>
+                </div>
+                <div class="aso-code-row">
+                  <input id="input-room-code" type="text" maxlength="6" placeholder="KOD" class="aso-code-input" />
+                  <button id="btn-join-room" class="aso-btn-play" type="button" style="padding:11px 22px;font-size:20px;">KATIL</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <button type="button" id="btn-step3-back" class="aso-btn-sec" style="padding:10px 18px;font-size:17px;">GERİ</button>
+              <button id="btn-open-rules-home" class="aso-hud-btn" type="button">Kurallar</button>
             </div>
           </div>
         </div>
@@ -82,55 +263,47 @@
       <div class="lobby-shell">
         <div class="lobby-top">
           <div>
-            <div id="lobby-brand-badge" class="brand-badge">ASO'NUN BOARDGAMESİ • LOBİ</div>
             <h1 id="lobby-game-title" class="lobby-title">PATİ MAFYASI</h1>
-            <p id="lobby-game-subtitle" class="muted small"></p>
           </div>
           <div class="room-code-card">
-            <span class="muted small">ODA KODU</span>
+            <span class="muted small">ODA</span>
             <div id="lobby-room-code" class="room-code-big">----</div>
-            <button id="btn-copy-invite" class="btn btn-sm btn-gold">📋 Davet Linki Kopyala</button>
+            <button id="btn-copy-invite" class="btn btn-sm btn-gold">📋 Kopyala</button>
           </div>
         </div>
 
         <div id="lan-info-banner" class="lan-banner hidden"></div>
 
-        <!-- Lobby Game Switcher (Host can change mode anytime in Lobby) -->
+        <!-- Lobby Game Switcher -->
         <div class="panel lobby-mode-bar">
-          <div class="lobby-mode-bar-head">
-            <strong>🎮 Aktif Oyun Modu</strong>
-            <span id="lobby-mode-hint" class="muted small">Lobi kurucu oyunu lobideyken değiştirebilir</span>
-          </div>
+          <strong>🎮 Oyun</strong>
           <div id="lobby-mode-switcher" class="lobby-mode-pills"></div>
         </div>
 
         <div class="lobby-grid">
           <div class="panel">
             <div class="panel-header">
-              <h2><span id="lobby-players-heading">Masadaki Oyuncular</span> (<span id="lobby-player-count">0</span>/<span id="lobby-max-players">8</span>)</h2>
-              <span id="lobby-min-badge" class="pill">Min. 4 Oyuncu</span>
+              <h2><span id="lobby-players-heading">Oyuncular</span> (<span id="lobby-player-count">0</span>/<span id="lobby-max-players">8</span>)</h2>
+              <span id="lobby-min-badge" class="pill">4–8</span>
             </div>
             <div id="lobby-players-list" class="lobby-players"></div>
 
             <div id="lobby-host-controls" class="host-controls hidden">
-              <button id="btn-add-bot" class="btn btn-emerald">🤖 Akıllı Bot Ekle</button>
-              <button id="btn-start-game" class="btn btn-gold btn-lg">🚀 Oyunu Başlat!</button>
+              <button id="btn-add-bot" class="btn btn-emerald">🤖 Bot Ekle</button>
+              <button id="btn-start-game" class="btn btn-gold btn-lg">🚀 Başlat</button>
             </div>
             <div id="lobby-guest-wait" class="guest-wait hidden">
-              Oda kurucusunun oyunu başlatması bekleniyor...
+              Kurucu bekleniyor...
             </div>
           </div>
 
           <div class="panel">
-            <h2>⚙️ Oyun Kuralları & Profil</h2>
+            <h2>⚙️ Ayarlar</h2>
 
             <!-- Pati Mafyası Settings -->
             <div id="lobby-settings-pati_mafyasi" class="game-settings-group">
               <div class="setting-row">
-                <div>
-                  <strong>Özel Pati Güçleri (16 Güç)</strong>
-                  <div class="muted small">Ca$h 'n Guns 2. Edisyon karakter yetenekleri</div>
-                </div>
+                <strong>Özel Güçler</strong>
                 <label class="switch">
                   <input id="toggle-powers" type="checkbox" checked />
                   <span class="slider"></span>
@@ -141,32 +314,23 @@
             <!-- HavPoly (Dog Monopoly) Settings -->
             <div id="lobby-settings-havpoly" class="game-settings-group hidden">
               <div class="setting-row">
-                <div>
-                  <strong>Başlangıç Kemiği</strong>
-                  <div class="muted small">Her köpeğin başlangıç parası</div>
-                </div>
+                <strong>Başlangıç</strong>
                 <select id="hp-setting-cash" class="hp-select-sm">
-                  <option value="1000">1.000 🦴 (Zor)</option>
-                  <option value="1500" selected>1.500 🦴 (Klasik)</option>
-                  <option value="2000">2.000 🦴 (Rahat)</option>
-                  <option value="2500">2.500 🦴 (Zengin)</option>
+                  <option value="1000">1.000 🦴</option>
+                  <option value="1500" selected>1.500 🦴</option>
+                  <option value="2000">2.000 🦴</option>
+                  <option value="2500">2.500 🦴</option>
                 </select>
               </div>
               <div class="setting-row">
-                <div>
-                  <strong>Açık Artırma</strong>
-                  <div class="muted small">Pas geçilen mülkler açık artırmaya çıkar</div>
-                </div>
+                <strong>Açık Artırma</strong>
                 <label class="switch">
                   <input id="hp-setting-auctions" type="checkbox" checked />
                   <span class="slider"></span>
                 </label>
               </div>
               <div class="setting-row">
-                <div>
-                  <strong>Hızlı & İkramiyeli Mod</strong>
-                  <div class="muted small">Serbest Park havuzu + 80 tur sınırı + Başlangıç 2× ödül</div>
-                </div>
+                <strong>Hızlı Mod</strong>
                 <label class="switch">
                   <input id="hp-setting-fast" type="checkbox" />
                   <span class="slider"></span>
@@ -174,12 +338,12 @@
               </div>
             </div>
 
-            <div class="divider"><span>KARAKTER DEĞİŞTİR</span></div>
+            <div class="divider"><span>KARAKTER</span></div>
             <div id="lobby-avatar-picker" class="avatar-grid compact"></div>
 
             <div class="lobby-actions-bottom">
-              <button id="btn-open-rules-lobby" class="btn btn-ghost">📖 Kural Kitabı</button>
-              <button id="btn-leave-room" class="btn btn-danger-outline">🚪 Odadan Çık</button>
+              <button id="btn-open-rules-lobby" class="btn btn-ghost">📖 Kurallar</button>
+              <button id="btn-leave-room" class="btn btn-danger-outline">🚪 Çık</button>
             </div>
           </div>
         </div>
@@ -187,34 +351,55 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- GAME TABLE SCREEN                                             -->
+    <!-- GAME TABLE SCREEN (Full-Viewport Clean Real-Game HUD)         -->
     <!-- ============================================================ -->
     <section id="view-game" class="view">
-      <!-- Top HUD -->
-      <header class="game-hud">
-        <div class="hud-left">
-          <span class="hud-logo">🐾 PATİ MAFYASI</span>
-          <span id="hud-room-badge" class="pill pill-gold">ODA: ----</span>
-          <span id="hud-round-badge" class="pill">TUR 1 / 8</span>
-        </div>
-        <div id="hud-phase-banner" class="hud-phase">Yükleniyor...</div>
-        <div class="hud-right">
-          <button id="btn-my-stash" class="btn btn-sm btn-ghost">💼 Kasam (<span id="hud-stash-count">0</span>)</button>
-          <button id="btn-toggle-mute" class="btn btn-sm btn-ghost" title="Ses Aç/Kapat">🔊</button>
-          <button id="btn-open-rules-game" class="btn btn-sm btn-ghost">❓ Kurallar</button>
-        </div>
-      </header>
-
-      <!-- Main Table Arena -->
+      <!-- Full-Viewport 3D Game Stage -->
       <main class="table-workspace">
-        <div class="felt-arena arena-3d" id="felt-arena">
-          <!-- 3D Camera Controls Hint -->
-          <div class="cam-controls-bar">
-            <span class="pill">🖱️ Sürükle: 3D Döndür • Tekerlek: Yakınlaş</span>
-            <button id="btn-reset-cam" class="btn btn-sm btn-ghost">🎥 Kamerayı Sıfırla</button>
+        <div class="felt-arena arena-3d mode-fps" id="felt-arena">
+          <!-- Minimalist Bare-Typography Top Game HUD (Zero AI Pill Clutter!) -->
+          <header class="game-hud">
+            <div class="hud-left">
+              <div class="hud-brand-pill">
+                <span class="hud-logo" data-i18n="title_pm">PAW MAFIA</span>
+                <span class="hud-sep">·</span>
+                <span id="hud-round-badge" class="hud-round">ROUND 1/8</span>
+                <span class="hud-sep">·</span>
+                <span id="hud-room-badge" class="hud-room" title="Room Code">----</span>
+              </div>
+              <div class="cam-mode-switch" role="group" aria-label="Camera Mode">
+                <button id="btn-cam-fps" class="btn btn-sm cam-mode-btn active" title="FPS (V)" data-i18n="btn_fps">FPS</button>
+                <button id="btn-cam-orbit" class="btn btn-sm cam-mode-btn" title="Table (V)" data-i18n="btn_table">TABLE</button>
+              </div>
+              <button id="btn-reset-cam" class="btn btn-sm btn-hud-icon" title="Reset Camera">↺</button>
+            </div>
+
+            <div id="hud-phase-banner" class="hud-phase"></div>
+
+            <div class="hud-right">
+              <button id="btn-my-stash" class="btn btn-sm btn-hud-pill" title="Stash">💼 <span id="hud-stash-count">0</span></button>
+              <button id="btn-toggle-log" class="btn btn-sm btn-hud-icon" title="Log">📜</button>
+              <button id="btn-toggle-mute" class="btn btn-sm btn-hud-icon" title="Sound">🔊</button>
+              <button id="btn-open-rules-game" class="btn btn-sm btn-hud-icon" title="Rules">?</button>
+            </div>
+          </header>
+
+          <!-- Bare Bold White Phase & 1-2-3 Countdown Typography Splash (NO box or textbar!) -->
+          <div id="phase-splash-overlay" class="phase-splash-overlay" aria-hidden="true"></div>
+
+          <!-- Subtle Live Single-Line Event Ticker (replaces bulky permanent log sidebar!) -->
+          <div id="live-log-ticker" class="live-log-ticker hidden"></div>
+
+          <!-- Crisp Minimal FPS Reticle (hidden when not needed) -->
+          <div id="fps-crosshair" class="fps-crosshair" aria-hidden="true">
+            <span class="ch-dot"></span>
+            <span class="ch-ring"></span>
           </div>
 
-          <!-- 3D-Projected Player Nameplates -->
+          <!-- Right-Eye Gunshot Blindness Overlay (wounds >= 1 in FPS view; clears instantly with Medkit!) -->
+          <div id="fps-eye-wound-overlay" class="fps-eye-wound-overlay" aria-hidden="true"></div>
+
+          <!-- 3D-Projected Clean Floating Player Nameplates -->
           <div id="seats-container" class="seats-container seats-3d"></div>
 
           <!-- Floating Glass Overlay for Loot Cards / Shootout Results -->
@@ -222,27 +407,36 @@
             <div id="center-header" class="center-header"></div>
             <div id="center-content" class="center-content"></div>
           </div>
+
+          <!-- 3D Object Physics Inspection Pill (appears while holding/rotating card, loot, or gun!) -->
+          <div id="fps-inspect-pill" class="fps-inspect-pill hidden">
+            <span id="fps-inspect-label">Kartı İncele — Sürükleyerek çevir</span>
+            <button type="button" id="btn-exit-inspect" class="btn btn-sm btn-ghost">✕ Bırak</button>
+          </div>
+
+          <!-- Bottom Floating Minimal Action HUD (Role & BANG/CLICK live directly on the 3D table; Gestures on keys 1-6!) -->
+          <footer class="action-dock" id="action-dock">
+            <div class="dock-left" id="dock-power-box"></div>
+            <div class="dock-center" id="dock-controls"></div>
+            <div class="dock-right" id="dock-hand-box"></div>
+          </footer>
         </div>
 
-        <!-- Side Log Drawer (Desktop right column / Mobile bottom collapsible) -->
-        <aside class="side-panel">
+        <!-- Collapsible Slide-Over Log Drawer -->
+        <aside id="side-drawer" class="side-panel">
+          <div class="side-drawer-head">
+            <span class="side-title">📜 Günlük</span>
+            <button id="btn-close-log" class="btn-icon" title="Kapat">✕</button>
+          </div>
           <div class="side-section">
-            <div class="side-title">📜 Masa Günlüğü</div>
             <div id="game-log" class="game-log"></div>
           </div>
           <div id="private-notices-box" class="side-section hidden">
-            <div class="side-title">🔒 Sana Özel Bilgi</div>
+            <div class="side-title">🔒 Özel</div>
             <div id="private-notices" class="private-notices"></div>
           </div>
         </aside>
       </main>
-
-      <!-- Bottom Interactive Action Dock -->
-      <footer class="action-dock" id="action-dock">
-        <div class="dock-left" id="dock-power-box"></div>
-        <div class="dock-center" id="dock-controls"></div>
-        <div class="dock-right" id="dock-hand-box"></div>
-      </footer>
     </section>
 
     <!-- ============================================================ -->
@@ -255,12 +449,12 @@
           <span id="hp-room-badge" class="pill pill-gold">ODA: ----</span>
           <span id="hp-turn-badge" class="pill">TUR 1</span>
         </div>
-        <div id="hp-phase-banner" class="hud-phase">Köpek Monopoly Yükleniyor...</div>
+        <div id="hp-phase-banner" class="hud-phase">Yükleniyor...</div>
         <div class="hud-right">
           <button id="hp-btn-trade-top" class="btn btn-sm btn-ghost">🤝 Takas</button>
-          <button id="hp-btn-return-lobby" class="btn btn-sm btn-danger-outline hidden">🏠 Lobiye Dön</button>
-          <button id="hp-btn-toggle-mute" class="btn btn-sm btn-ghost" title="Ses Aç/Kapat">🔊</button>
-          <button id="hp-btn-open-rules" class="btn btn-sm btn-ghost">❓ Kurallar</button>
+          <button id="hp-btn-return-lobby" class="btn btn-sm btn-danger-outline hidden">🏠 Lobi</button>
+          <button id="hp-btn-toggle-mute" class="btn btn-sm btn-ghost" title="Ses">🔊</button>
+          <button id="hp-btn-open-rules" class="btn btn-sm btn-ghost" title="Kurallar">❓</button>
         </div>
       </header>
 
@@ -270,11 +464,11 @@
         </div>
         <aside class="hp-sidebar">
           <div class="side-section">
-            <div class="side-title">🐶 Köpek Oyuncular & Kemik Kasaları</div>
+            <div class="side-title">🐶 Oyuncular</div>
             <div id="hp-players-list" class="hp-players-list"></div>
           </div>
           <div class="side-section hp-log-section">
-            <div class="side-title">📜 Mahalle Günlüğü</div>
+            <div class="side-title">📜 Günlük</div>
             <div id="hp-game-log" class="game-log"></div>
           </div>
         </aside>
@@ -288,7 +482,7 @@
       <div class="modal-backdrop" data-close="modal-rules"></div>
       <div class="modal-card modal-lg">
         <div class="modal-header">
-          <h2>📖 ASO'NUN BOARDGAMESİ — Kural Kitabı</h2>
+          <h2>📖 Kurallar</h2>
           <button class="btn-icon" data-close="modal-rules">✕</button>
         </div>
         <div class="modal-body rules-body">
@@ -364,7 +558,7 @@
       <div class="modal-backdrop" data-close="modal-stash"></div>
       <div class="modal-card">
         <div class="modal-header">
-          <h2>💼 Gizli Kasan</h2>
+          <h2>💼 Kasa</h2>
           <button class="btn-icon" data-close="modal-stash">✕</button>
         </div>
         <div class="modal-body" id="stash-modal-body"></div>
@@ -376,7 +570,7 @@
       <div class="modal-backdrop" data-close="modal-hp-tile"></div>
       <div class="modal-card">
         <div class="modal-header">
-          <h2 id="hp-tile-modal-title">🏠 Tapu Kartı</h2>
+          <h2 id="hp-tile-modal-title">🏠 Tapu</h2>
           <button class="btn-icon" data-close="modal-hp-tile">✕</button>
         </div>
         <div class="modal-body" id="hp-tile-modal-body"></div>
@@ -388,10 +582,50 @@
       <div class="modal-backdrop" data-close="modal-hp-trade"></div>
       <div class="modal-card modal-lg">
         <div class="modal-header">
-          <h2>🤝 Köpekler Arası Takas Teklifi</h2>
+          <h2>🤝 Takas</h2>
           <button class="btn-icon" data-close="modal-hp-trade">✕</button>
         </div>
         <div class="modal-body" id="hp-trade-body"></div>
+      </div>
+    </div>
+
+    <!-- Main Menu Settings Modal (Language EN/TR, Graphics/FPS, Sound) -->
+    <div id="modal-settings" class="modal hidden">
+      <div class="modal-backdrop" data-close="modal-settings"></div>
+      <div class="modal-card settings-modal-card">
+        <div class="modal-header">
+          <h2 data-i18n="settings_title">SETTINGS</h2>
+          <button class="btn-icon" data-close="modal-settings">✕</button>
+        </div>
+        <div class="modal-body settings-modal-body">
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="settings_language">Language</div>
+            <div class="setting-seg" role="group">
+              <button type="button" class="setting-seg-btn active" data-set-lang="en">🇺🇸 English</button>
+              <button type="button" class="setting-seg-btn" data-set-lang="tr">🇹🇷 Türkçe</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="settings_graphics">Graphics & FPS</div>
+            <div class="setting-seg" role="group">
+              <button type="button" class="setting-seg-btn active" data-set-perf="high" data-i18n="settings_gfx_high">High (Shaders + Neon)</button>
+              <button type="button" class="setting-seg-btn" data-set-perf="perf" data-i18n="settings_gfx_perf">Max FPS (Fast)</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="settings_sound">Sound Effects</div>
+            <div class="setting-seg" role="group">
+              <button type="button" class="setting-seg-btn active" data-set-sound="on">🔊 ON</button>
+              <button type="button" class="setting-seg-btn" data-set-sound="off">🔇 OFF</button>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+            <button type="button" class="aso-btn-play" style="padding:10px 26px;font-size:15px;" data-close="modal-settings" data-i18n="settings_close">Done</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -399,17 +633,21 @@
       <div class="modal-backdrop"></div>
       <div class="modal-card modal-lg">
         <div class="modal-header">
-          <h2 id="gameover-title">🏆 OYUN SONUCU — FİNAL SIRALAMASI</h2>
+          <h2 id="gameover-title">🏆 GAME OVER</h2>
         </div>
         <div class="modal-body" id="gameover-body"></div>
       </div>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"
-          onerror="var s=document.createElement('script');s.src='/vendor/three.min.js';document.head.appendChild(s);"></script>
+  <script src="/i18n.js"></script>
+  <script src="/vendor/three.min.js"></script>
+  <script src="/cat_model3d.js"></script>
+  <script src="/table_props3d.js"></script>
   <script src="/audio.js"></script>
   <script src="/art.js"></script>
+  <script src="/cat_studio.js"></script>
+  <script src="/physics3d.js"></script>
   <script src="/scene3d.js"></script>
   <script src="/havpoly.js"></script>
   <script src="/app.js"></script>

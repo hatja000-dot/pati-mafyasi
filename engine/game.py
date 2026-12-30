@@ -21,7 +21,6 @@ from .constants import (
     MAX_ROUNDS,
     MIN_PLAYERS,
     SPECIAL_POWERS,
-    UNBREAKABLE_MAX_WOUNDS,
     build_loot_deck,
     calculate_painting_score,
 )
@@ -35,10 +34,13 @@ class Player:
     is_bot: bool = False
     bot_personality: str = "balanced"
     connected: bool = True
+    cosmetics: dict[str, Any] | None = None
 
     # In-game state
     alive: bool = True
     wounds: int = 0
+    healed_eye_bandage: bool = False
+    healed_arm_bandage: bool = False
     power: str | None = None
     hand: list[str] = field(default_factory=list)  # "BANG" or "CLICK"
     discard_bangs: int = 0
@@ -54,14 +56,19 @@ class Player:
     greedy_done: bool = False
     loot_picks_this_round: int = 0
     ready_to_continue: bool = False
+    last_emote: dict[str, Any] | None = None
+    inspect_state: dict[str, Any] | None = None
+    bang_on_left: bool = True
 
     @property
     def max_wounds(self) -> int:
-        return UNBREAKABLE_MAX_WOUNDS if self.power == "unbreakable" else DEFAULT_MAX_WOUNDS
+        return DEFAULT_MAX_WOUNDS
 
     def reset_for_game(self) -> None:
         self.alive = True
         self.wounds = 0
+        self.healed_eye_bandage = False
+        self.healed_arm_bandage = False
         self.hand = ["BANG"] * 3 + ["CLICK"] * 5
         random.shuffle(self.hand)
         self.discard_bangs = 0
@@ -78,6 +85,8 @@ class Player:
         self.greedy_done = False
         self.loot_picks_this_round = 0
         self.ready_to_continue = False
+        # Randomize each player's BANG/CLICK physical stack side every round so rival paw animations never leak!
+        self.bang_on_left = random.choice([True, False])
 
     def count_diamonds(self) -> int:
         return sum(1 for c in self.loot if c["type"] == "diamond")
@@ -132,6 +141,7 @@ class GameRoom:
         self.godfather_id: str | None = None
         self.godfather_token_available: bool = False
         self.new_godfather_id: str | None = None
+        self.prev_winner_id: str | None = None
 
         # Round/sub-phase metadata
         self.godfather_redirect: dict[str, str] | None = None  # {shooter_id, old_target_id, new_target_id}
@@ -196,6 +206,54 @@ class GameRoom:
         self.private_notices.setdefault(player_id, []).append(text)
         if len(self.private_notices[player_id]) > 10:
             self.private_notices[player_id] = self.private_notices[player_id][-10:]
+
+    def set_emote(self, player_id: str, gesture: str) -> None:
+        p = self.get_player(player_id)
+        if not p:
+            return
+        allowed = {"ok", "middle", "thumbsup", "peace", "horns", "wave"}
+        g = gesture.strip().lower()
+        if g not in allowed:
+            return
+        p.last_emote = {"gesture": g, "ts": time.time()}
+        self.touch()
+
+    def set_inspect(
+        self,
+        player_id: str,
+        active: bool,
+        kind: str = "",
+        sub_type: str = "",
+        rx: float = 0.0,
+        ry: float = 0.0,
+    ) -> None:
+        p = self.get_player(player_id)
+        if not p:
+            return
+        if not active:
+            if p.inspect_state is not None:
+                p.inspect_state = None
+                self.touch()
+            return
+        allowed_kinds = {"role", "card", "stash", "center_loot", "gun", "godfather_crown"}
+        k = kind.strip().lower()
+        if k not in allowed_kinds:
+            return
+        # Never leak BANG/CLICK identity when inspecting a secret bullet card!
+        st = "" if k == "card" else sub_type.strip().lower()
+        if st not in {"", "bill", "diamond", "painting", "clip", "medkit"}:
+            st = ""
+        crx = max(-6.5, min(6.5, float(rx)))
+        cry = max(-12.6, min(12.6, float(ry)))
+        p.inspect_state = {
+            "active": True,
+            "kind": k,
+            "sub_type": st,
+            "rx": round(crx, 3),
+            "ry": round(cry, 3),
+            "ts": time.time(),
+        }
+        self.touch()
 
     def _next_available_avatar(self, preferred: str | None = None) -> str:
         used = {p.avatar_id for p in self.players}
@@ -598,6 +656,7 @@ class GameRoom:
                 "shooter_id": shooter.id,
                 "old_target_id": shooter.target_id or "",
                 "new_target_id": new_target.id,
+                "ts": time.time(),
             }
             shooter.target_id = new_target.id
             self.add_log(
@@ -637,7 +696,12 @@ class GameRoom:
                 p.standing = False
                 duckers.append(p)
                 if self.use_powers and p.power == "doctor" and p.wounds > 0:
+                    old_w = p.wounds
                     p.wounds -= 1
+                    if old_w >= 2 and p.wounds < 2:
+                        p.healed_arm_bandage = True
+                    if old_w >= 1 and p.wounds < 1:
+                        p.healed_eye_bandage = True
                     self.add_log(f"🩺 {p.name} (Veteriner) yere yattı ve 1 yarasını sardı!", "power")
                 if self.use_powers and p.power == "stealthy":
                     bill_10k = next(
@@ -824,6 +888,10 @@ class GameRoom:
                 continue
 
             target.wounds += hit_count
+            if target.wounds >= 1:
+                target.healed_eye_bandage = False
+            if target.wounds >= 2:
+                target.healed_arm_bandage = False
             target.standing = False
             target.shot_this_round = True
 
@@ -841,7 +909,12 @@ class GameRoom:
                 )
                 # Special Power: The Doctor (Veteriner) heals 1 wound when laying down from a shot (if not eliminated)
                 if self.use_powers and target.power == "doctor" and target.wounds > 0:
+                    old_w = target.wounds
                     target.wounds -= 1
+                    if old_w >= 2 and target.wounds < 2:
+                        target.healed_arm_bandage = True
+                    if old_w >= 1 and target.wounds < 1:
+                        target.healed_eye_bandage = True
                     self.add_log(
                         f"🩺 {target.name} (Veteriner) yaralanıp yattığı anda 1 yarasını tedavi etti ({target.wounds}/{target.max_wounds})!",
                         "power",
@@ -1130,9 +1203,13 @@ class GameRoom:
         if ctype == "medkit":
             healed = player.wounds
             player.wounds = 0
+            if healed >= 1:
+                player.healed_eye_bandage = True
+            if healed >= 2:
+                player.healed_arm_bandage = True
             player.loot.append(card)
             if healed > 0:
-                self.add_log(f"🩹 {player.name} İlk Yardım aldı ve TÜM yaralarını ({healed}) iyileştirdi!", "highlight")
+                self.add_log(f"🩹 {player.name} İlk Yardım aldı, yara bandıyla yaralarını ({healed}) tamamen iyileştirdi!", "highlight")
             else:
                 self.add_log(f"🩹 {player.name} İlk Yardım aldı (zaten yarası yoktu).", "info")
         elif ctype == "clip":
@@ -1215,6 +1292,8 @@ class GameRoom:
                 "alive": p.alive,
                 "wounds": p.wounds,
                 "max_wounds": p.max_wounds,
+                "healed_eye_bandage": p.healed_eye_bandage,
+                "healed_arm_bandage": p.healed_arm_bandage,
                 "power": p.power,
                 "breakdown": bd,
                 "total": bd["total"] if p.alive else 0,
@@ -1227,6 +1306,7 @@ class GameRoom:
 
         if rankings and rankings[0]["alive"]:
             winner = rankings[0]
+            self.prev_winner_id = winner["player_id"]
             self.add_log(
                 f"🏆 OYUN BİTTİ! Kazanan: {winner['name']} (${winner['total']:,})!".replace(",", "."),
                 "highlight",
@@ -1260,6 +1340,7 @@ class GameRoom:
                 "id": p.id,
                 "name": p.name,
                 "avatar_id": p.avatar_id,
+                "cosmetics": p.cosmetics,
                 "is_bot": p.is_bot,
                 "is_host": p.id == self.host_id,
                 "is_godfather": p.id == self.godfather_id,
@@ -1267,9 +1348,16 @@ class GameRoom:
                 "alive": p.alive,
                 "wounds": p.wounds,
                 "max_wounds": p.max_wounds,
+                "healed_eye_bandage": p.healed_eye_bandage,
+                "healed_arm_bandage": p.healed_arm_bandage,
                 "power": SPECIAL_POWERS[p.power] if (p.power and self.use_powers) else None,
                 "hand_count": len(p.hand),
                 "has_chosen_bullet": p.chosen_bullet is not None,
+                "picked_slot": (
+                    ("left" if ((p.chosen_bullet == "BANG") == p.bang_on_left) else "right")
+                    if p.chosen_bullet is not None
+                    else None
+                ),
                 "has_aimed": p.target_id is not None,
                 "has_chosen_courage": p.courage_choice is not None,
                 "target_id": p.target_id if show_aim else None,
@@ -1285,6 +1373,24 @@ class GameRoom:
                     "diamonds_count": p.count_diamonds(),
                     "paintings_count": p.count_paintings(),
                 },
+                "loot_pile": [
+                    {
+                        "id": c["id"],
+                        "type": c["type"],
+                        "value": c.get("value", 0) if (is_self or reveal_all_loot or c["type"] != "bill") else 0,
+                        "label": c.get("label", "") if (is_self or reveal_all_loot) else (
+                            "Nakit" if c["type"] == "bill" else c.get("label", "")
+                        ),
+                    }
+                    for c in p.loot
+                ],
+                "last_emote": p.last_emote,
+                "is_king": p.id == self.prev_winner_id,
+                "inspect_state": (
+                    p.inspect_state
+                    if (p.inspect_state and time.time() - float(p.inspect_state.get("ts", 0)) < 25.0)
+                    else None
+                ),
             }
 
             if is_self:
@@ -1292,6 +1398,7 @@ class GameRoom:
                     "BANG": p.hand.count("BANG"),
                     "CLICK": p.hand.count("CLICK"),
                 }
+                p_dict["bang_on_left"] = p.bang_on_left
                 p_dict["chosen_bullet"] = p.chosen_bullet
                 p_dict["discard_bangs"] = p.discard_bangs
                 p_dict["discard_clicks"] = p.discard_clicks
@@ -1314,6 +1421,7 @@ class GameRoom:
             "round_num": self.round_num,
             "max_rounds": MAX_ROUNDS,
             "godfather_id": self.godfather_id,
+            "prev_winner_id": self.prev_winner_id,
             "godfather_token_available": self.godfather_token_available,
             "new_godfather_id": self.new_godfather_id,
             "godfather_redirect": self.godfather_redirect,

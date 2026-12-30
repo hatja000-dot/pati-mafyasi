@@ -207,64 +207,367 @@ function renderCatSVG(avatarId, state = "normal", size = 84) {
     </svg>`;
 }
 
+let _lootSvgUid = 0;
+
 function renderLootIconSVG(card) {
   const t = card.type;
+  const uid = `lsvg_${++_lootSvgUid}`;
+
   if (t === "bill") {
-    const col = card.value >= 20000 ? "#f1c40f" : card.value >= 10000 ? "#2ecc71" : "#5dade2";
+    const val = card.value || 5000;
+    const is20 = val >= 20000;
+    const is10 = !is20 && val >= 10000;
+    const p = is20
+      ? {
+          edge: "#7c5308",
+          outerA: "#f4d06f",
+          outerB: "#c88d19",
+          paperA: "#fff9e6",
+          paperB: "#f3dfab",
+          ink: "#5b3b06",
+          bandA: "#a61c24",
+          bandB: "#6e0f15",
+          denom: "20K",
+        }
+      : is10
+      ? {
+          edge: "#124c30",
+          outerA: "#58c98a",
+          outerB: "#1e7c4d",
+          paperA: "#eefcf4",
+          paperB: "#c7ebd6",
+          ink: "#0f4229",
+          bandA: "#d99a1e",
+          bandB: "#9b6808",
+          denom: "10K",
+        }
+      : {
+          edge: "#174263",
+          outerA: "#7ec4eb",
+          outerB: "#2d6f9e",
+          paperA: "#eef7fc",
+          paperB: "#cde3f2",
+          ink: "#133a57",
+          bandA: "#2b4560",
+          bandB: "#182b3d",
+          denom: "5K",
+        };
     return `
-      <svg viewBox="0 0 64 42" width="54" height="36">
-        <rect x="3" y="4" width="58" height="34" rx="5" fill="${col}" stroke="#14221a" stroke-width="2.2"/>
-        <rect x="8" y="9" width="48" height="24" rx="3" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.5" stroke-dasharray="3 2"/>
-        <circle cx="32" cy="21" r="9" fill="rgba(255,255,255,0.28)"/>
-        <text x="32" y="25.5" text-anchor="middle" font-size="13" font-weight="900" fill="#14221a">$</text>
+      <svg viewBox="0 0 76 52" width="64" height="44" aria-hidden="true">
+        <defs>
+          <linearGradient id="${uid}_out" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${p.outerA}"/>
+            <stop offset="100%" stop-color="${p.outerB}"/>
+          </linearGradient>
+          <linearGradient id="${uid}_pap" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${p.paperA}"/>
+            <stop offset="100%" stop-color="${p.paperB}"/>
+          </linearGradient>
+          <linearGradient id="${uid}_band" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${p.bandA}"/>
+            <stop offset="100%" stop-color="${p.bandB}"/>
+          </linearGradient>
+          <linearGradient id="${uid}_sheen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+            <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0.16"/>
+          </linearGradient>
+        </defs>
+        <!-- Soft drop shadow & stacked currency layers -->
+        <ellipse cx="39" cy="46" rx="30" ry="4" fill="rgba(0,0,0,0.28)"/>
+        <rect x="8" y="12" width="62" height="33" rx="4" fill="${p.edge}" opacity="0.88"/>
+        <rect x="6" y="9" width="62" height="33" rx="4" fill="${p.outerB}" stroke="${p.edge}" stroke-width="1"/>
+        <!-- Top Crisp Engraved Banknote -->
+        <rect x="4" y="6" width="62" height="33" rx="4" fill="url(#${uid}_out)" stroke="${p.edge}" stroke-width="1.3"/>
+        <rect x="8" y="9.5" width="54" height="26" rx="2.5" fill="url(#${uid}_pap)" stroke="${p.edge}" stroke-width="0.9"/>
+        <rect x="10.5" y="12" width="49" height="21" rx="1.5" fill="none" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="2 1.2" opacity="0.65"/>
+        <!-- Corner filigree rosettes & denominations -->
+        <circle cx="13.5" cy="14.5" r="2.2" fill="${p.outerB}" opacity="0.28"/>
+        <circle cx="56.5" cy="14.5" r="2.2" fill="${p.outerB}" opacity="0.28"/>
+        <circle cx="13.5" cy="30.5" r="2.2" fill="${p.outerB}" opacity="0.28"/>
+        <circle cx="56.5" cy="30.5" r="2.2" fill="${p.outerB}" opacity="0.28"/>
+        <text x="14" y="17.5" font-size="5.8" font-weight="900" fill="${p.ink}" opacity="0.85">${p.denom}</text>
+        <text x="56" y="31.5" text-anchor="end" font-size="5.8" font-weight="900" fill="${p.ink}" opacity="0.85">${p.denom}</text>
+        <!-- Central Engraved Medallion -->
+        <ellipse cx="35" cy="22.5" rx="10.5" ry="9" fill="${p.outerA}" opacity="0.32" stroke="${p.ink}" stroke-width="0.8"/>
+        <ellipse cx="35" cy="22.5" rx="8" ry="6.8" fill="none" stroke="${p.ink}" stroke-width="0.5" stroke-dasharray="1.4 1"/>
+        <!-- Bank Strap Wrapping the Stack -->
+        <rect x="29.5" y="5.5" width="11" height="39.5" rx="1.2" fill="url(#${uid}_band)" stroke="rgba(0,0,0,0.35)" stroke-width="0.7"/>
+        <rect x="31" y="6" width="8" height="33" fill="none" stroke="rgba(255,236,179,0.55)" stroke-width="0.6"/>
+        <text x="35" y="26" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff7dc" style="filter:drop-shadow(0 1px 1px rgba(0,0,0,0.5))">$</text>
+        <!-- Paper glossy light sheen -->
+        <rect x="4" y="6" width="62" height="33" rx="4" fill="url(#${uid}_sheen)"/>
       </svg>`;
   }
+
   if (t === "diamond") {
+    const big = (card.value || 1000) >= 5000;
     return `
-      <svg viewBox="0 0 64 52" width="46" height="38">
-        <polygon points="32,48 6,20 18,6 46,6 58,20" fill="#48dbfb" stroke="#0c2461" stroke-width="2.2" stroke-linejoin="round"/>
-        <polygon points="32,48 20,20 44,20" fill="#82ccdd"/>
-        <polygon points="18,6 20,20 32,6" fill="#c7ecee" opacity="0.8"/>
-        <line x1="6" y1="20" x2="58" y2="20" stroke="#0c2461" stroke-width="1.6"/>
+      <svg viewBox="0 0 68 56" width="54" height="44" aria-hidden="true">
+        <defs>
+          <radialGradient id="${uid}_glow" cx="50%" cy="46%" r="48%">
+            <stop offset="0%" stop-color="#a8f5ff" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="${uid}_crown" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="45%" stop-color="#c2f4ff"/>
+            <stop offset="100%" stop-color="#56c7f5"/>
+          </linearGradient>
+          <linearGradient id="${uid}_pavL" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#7ce4ff"/>
+            <stop offset="100%" stop-color="#1769a6"/>
+          </linearGradient>
+          <linearGradient id="${uid}_pavC" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e3fbff"/>
+            <stop offset="45%" stop-color="#45c4f0"/>
+            <stop offset="100%" stop-color="#0f4c81"/>
+          </linearGradient>
+          <linearGradient id="${uid}_pavR" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#3ab5e8"/>
+            <stop offset="100%" stop-color="#0b3461"/>
+          </linearGradient>
+        </defs>
+        <circle cx="34" cy="27" r="25" fill="url(#${uid}_glow)"/>
+        <ellipse cx="34" cy="50" rx="16" ry="3.2" fill="rgba(0,0,0,0.28)"/>
+        <!-- Crown facets -->
+        <polygon points="18,9 50,9 60,21 8,21" fill="url(#${uid}_crown)" stroke="#0d3b66" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="24,11 44,11 48,19 20,19" fill="#ffffff" opacity="0.72"/>
+        <polygon points="18,9 24,11 20,19 8,21" fill="#9deaff" opacity="0.85"/>
+        <polygon points="50,9 44,11 48,19 60,21" fill="#46bae8" opacity="0.82"/>
+        <!-- Pavilion facets -->
+        <polygon points="8,21 22,21 34,49" fill="url(#${uid}_pavL)" stroke="#0d3b66" stroke-width="1" stroke-linejoin="round"/>
+        <polygon points="22,21 46,21 34,49" fill="url(#${uid}_pavC)" stroke="#0d3b66" stroke-width="1" stroke-linejoin="round"/>
+        <polygon points="46,21 60,21 34,49" fill="url(#${uid}_pavR)" stroke="#0d3b66" stroke-width="1" stroke-linejoin="round"/>
+        <!-- Internal specular brilliance -->
+        <polygon points="27,21 35,21 34,44" fill="#ffffff" opacity="0.34"/>
+        <polygon points="16,21 22,21 30,40" fill="#d9faff" opacity="0.28"/>
+        <line x1="8" y1="21" x2="60" y2="21" stroke="#ffffff" stroke-width="1.1" opacity="0.85"/>
+        <!-- Star sparkles -->
+        <path d="M16,13 L17.3,16.5 L21,17.8 L17.3,19.1 L16,22.6 L14.7,19.1 L11,17.8 L14.7,16.5 Z" fill="#ffffff"/>
+        ${big ? `<path d="M51,10 L52,12.5 L54.5,13.5 L52,14.5 L51,17 L50,14.5 L47.5,13.5 L50,12.5 Z" fill="#fff7cc"/>` : ""}
       </svg>`;
   }
+
   if (t === "painting") {
+    const lbl = (card.label || "").toLowerCase();
+    let artScene = "";
+    if (lbl.includes("çığlık")) {
+      // Edvard Munch "The Scream" Tabby
+      artScene = `
+        <rect x="12" y="12" width="36" height="44" fill="#2c4870"/>
+        <path d="M12,12 L48,12 L48,29 Q35,24 26,30 Q18,34 12,28 Z" fill="#d94e1f"/>
+        <path d="M12,17 Q24,13 36,19 Q43,22 48,18 L48,24 Q36,20 24,25 Q17,27 12,23 Z" fill="#f6b93b" opacity="0.9"/>
+        <polygon points="12,56 32,33 48,37 48,56" fill="#5e3a22"/>
+        <line x1="12" y1="45" x2="35" y2="34" stroke="#8a5a36" stroke-width="1.4"/>
+        <ellipse cx="30" cy="41" rx="6.5" ry="7.8" fill="#e67e22" stroke="#4a2305" stroke-width="0.8"/>
+        <polygon points="24.5,35 23.5,29.5 28.5,33" fill="#e67e22"/>
+        <polygon points="35.5,35 36.5,29.5 31.5,33" fill="#e67e22"/>
+        <circle cx="27.8" cy="39.5" r="1.4" fill="#fff"/><circle cx="32.2" cy="39.5" r="1.4" fill="#fff"/>
+        <ellipse cx="30" cy="44.2" rx="1.8" ry="2.6" fill="#2c1608"/>
+        <path d="M23,56 Q24,45 26,42 M37,56 Q36,45 34,42" stroke="#2c201b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    } else if (lbl.includes("inci")) {
+      // Vermeer "Cat with a Pearl Earring"
+      artScene = `
+        <rect x="12" y="12" width="36" height="44" fill="#121820"/>
+        <path d="M18,56 Q22,42 32,42 Q42,42 44,56 Z" fill="#b78a3e"/>
+        <path d="M21,29 Q23,16 34,18 Q44,20 42,33 Q38,24 27,25 Z" fill="#2563a6"/>
+        <path d="M35,24 Q45,28 43,40 L37,39 Z" fill="#e0b238"/>
+        <ellipse cx="29" cy="34" rx="7.5" ry="7" fill="#d98c45"/>
+        <polygon points="23,29 22,23 27,27" fill="#d98c45"/>
+        <circle cx="26.5" cy="33.5" r="1.3" fill="#111"/><circle cx="31.5" cy="33.5" r="1.3" fill="#111"/>
+        <circle cx="36.5" cy="40.5" r="2.5" fill="#fdfefe" stroke="#c8d6e5" stroke-width="0.6"/>
+        <circle cx="35.8" cy="39.8" r="0.8" fill="#ffffff"/>`;
+    } else if (lbl.includes("yıldızlı")) {
+      // Van Gogh "Starry Rooftop"
+      artScene = `
+        <rect x="12" y="12" width="36" height="44" fill="#162c54"/>
+        <path d="M14,27 Q23,20 31,26 Q38,31 46,24" stroke="#5da2e0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M16,32 Q25,26 34,31" stroke="#9ecbf5" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        <circle cx="40" cy="19" r="4.2" fill="#f9d452"/><circle cx="40" cy="19" r="6.2" fill="#f9d452" opacity="0.25"/>
+        <circle cx="21" cy="18" r="2" fill="#ffe885"/><circle cx="30" cy="16" r="1.5" fill="#ffe885"/>
+        <polygon points="12,56 12,43 27,38 48,45 48,56" fill="#0f1726"/>
+        <circle cx="28" cy="37" r="4.2" fill="#0b0f17"/>
+        <polygon points="24.5,34 24.5,30 27.5,33" fill="#0b0f17"/>
+        <polygon points="31.5,34 31.5,30 28.5,33" fill="#0b0f17"/>
+        <circle cx="26.7" cy="36.6" r="0.8" fill="#ffd86b"/><circle cx="29.3" cy="36.6" r="0.8" fill="#ffd86b"/>`;
+    } else if (lbl.includes("somon")) {
+      // Last Salmon Supper
+      artScene = `
+        <rect x="12" y="12" width="36" height="44" fill="#4f1c24"/>
+        <rect x="16" y="16" width="28" height="14" fill="#2c3e50" opacity="0.55"/>
+        <rect x="12" y="38" width="36" height="18" fill="#f4efe6"/>
+        <ellipse cx="30" cy="41" rx="13" ry="4.5" fill="#e5b84b" stroke="#8a6012" stroke-width="0.9"/>
+        <path d="M21,41 Q30,36 39,41 Q30,45 21,41 Z" fill="#fa8072" stroke="#b84a3e" stroke-width="0.8"/>
+        <circle cx="30" cy="27" r="6" fill="#e67e22"/>
+        <polygon points="25,23 25,18 28.5,21.5" fill="#e67e22"/><polygon points="35,23 35,18 31.5,21.5" fill="#e67e22"/>`;
+    } else if (lbl.includes("dalga")) {
+      // Great Wave & Kibble
+      artScene = `
+        <rect x="12" y="12" width="36" height="44" fill="#efe2c4"/>
+        <polygon points="28,46 36,33 44,46" fill="#29486b"/>
+        <polygon points="33.5,37 36,33 38.5,37" fill="#ffffff"/>
+        <path d="M12,48 Q16,24 31,26 Q23,31 28,39 Q37,43 48,40 L48,56 L12,56 Z" fill="#1d4d7c"/>
+        <path d="M17,31 Q24,23 32,26 Q27,29 24,33" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="36" cy="50" rx="8" ry="3.2" fill="#c0392b"/>`;
+    } else if (lbl.includes("gece bekçisi")) {
+      // Rembrandt Night Watch Siamese
+      artScene = `
+        <rect x="12" y="12" width="36" height="44" fill="#1b1510"/>
+        <radialGradient id="${uid}_rem" cx="46%" cy="42%" r="52%">
+          <stop offset="0%" stop-color="#f7d58b" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#1b1510" stop-opacity="0"/>
+        </radialGradient>
+        <rect x="12" y="12" width="36" height="44" fill="url(#${uid}_rem)"/>
+        <path d="M17,56 Q22,40 30,40 Q38,40 43,56 Z" fill="#261f1a"/>
+        <path d="M23,41 L30,46 L37,41" fill="#f6efe2"/>
+        <ellipse cx="30" cy="31" rx="8.5" ry="7.8" fill="#ebd6bc"/>
+        <ellipse cx="30" cy="33" rx="4.5" ry="3.4" fill="#4f3626"/>
+        <polygon points="23,26 22,18 28,24" fill="#4f3626"/><polygon points="37,26 38,18 32,24" fill="#4f3626"/>
+        <circle cx="27.5" cy="31.5" r="1.2" fill="#63c5f2"/><circle cx="32.5" cy="31.5" r="1.2" fill="#63c5f2"/>`;
+    } else {
+      // Miyav Lisa & classic Renaissance portrait default
+      artScene = `
+        <rect x="12" y="12" width="36" height="44" fill="#2a3d38"/>
+        <path d="M12,35 Q24,29 36,33 Q42,35 48,32 L48,56 L12,56 Z" fill="#4f5e42"/>
+        <path d="M16,56 Q20,41 30,40 Q40,41 44,56 Z" fill="#2b1e17"/>
+        <ellipse cx="30" cy="30" rx="8.2" ry="7.6" fill="#d98e46"/>
+        <path d="M21,31 Q21,19 30,19 Q39,19 39,31 L39,40 Q35,34 30,34 Q25,34 21,40 Z" fill="#3a2315" opacity="0.55"/>
+        <polygon points="23,25 22.5,18.5 27.5,23" fill="#d98e46"/><polygon points="37,25 37.5,18.5 32.5,23" fill="#d98e46"/>
+        <circle cx="27.5" cy="29.5" r="1.2" fill="#1a120a"/><circle cx="32.5" cy="29.5" r="1.2" fill="#1a120a"/>
+        <path d="M27.5,33.5 Q30,35.2 32.5,33.5" stroke="#4a2810" stroke-width="0.9" fill="none"/>`;
+    }
     return `
-      <svg viewBox="0 0 56 64" width="42" height="46">
-        <rect x="4" y="4" width="48" height="56" rx="4" fill="#d4ac0d" stroke="#5d4037" stroke-width="2.5"/>
-        <rect x="11" y="11" width="34" height="42" fill="#2c3e50"/>
-        <circle cx="28" cy="27" r="9" fill="#e67e22"/>
-        <polygon points="21,22 20,14 26,19" fill="#e67e22"/>
-        <polygon points="35,22 36,14 30,19" fill="#e67e22"/>
-        <path d="M16 48 Q28 36 40 48 Z" fill="#9b59b6"/>
+      <svg viewBox="0 0 60 68" width="46" height="52" aria-hidden="true">
+        <defs>
+          <linearGradient id="${uid}_frm" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fbe48b"/>
+            <stop offset="35%" stop-color="#d49e27"/>
+            <stop offset="70%" stop-color="#9e6d0f"/>
+            <stop offset="100%" stop-color="#e8bd4c"/>
+          </linearGradient>
+          <linearGradient id="${uid}_glz" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+            <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
+          </linearGradient>
+        </defs>
+        <!-- Baroque Gold Museum Frame -->
+        <rect x="4" y="4" width="52" height="60" rx="4" fill="url(#${uid}_frm)" stroke="#5c3b09" stroke-width="1.6"/>
+        <rect x="7.5" y="7.5" width="45" height="53" rx="2" fill="none" stroke="#fff2b2" stroke-width="0.9" opacity="0.7"/>
+        <rect x="10" y="10" width="40" height="48" rx="1" fill="#3a2410" stroke="#7c5010" stroke-width="1.2"/>
+        <!-- Corner Ornate Gold Studs -->
+        <circle cx="7" cy="7" r="1.6" fill="#fff2b2"/><circle cx="53" cy="7" r="1.6" fill="#fff2b2"/>
+        <circle cx="7" cy="61" r="1.6" fill="#fff2b2"/><circle cx="53" cy="61" r="1.6" fill="#fff2b2"/>
+        <!-- Canvas Artwork -->
+        <g>${artScene}</g>
+        <!-- Gallery Glass Reflection -->
+        <rect x="12" y="12" width="36" height="44" fill="url(#${uid}_glz)"/>
       </svg>`;
   }
+
   if (t === "medkit") {
     return `
-      <svg viewBox="0 0 60 52" width="46" height="40">
-        <rect x="20" y="5" width="20" height="9" rx="3" fill="none" stroke="#ecf0f1" stroke-width="3"/>
-        <rect x="6" y="12" width="48" height="34" rx="6" fill="#ecf0f1" stroke="#c0392b" stroke-width="2.5"/>
-        <rect x="26" y="19" width="8" height="20" rx="1.5" fill="#e74c3c"/>
-        <rect x="20" y="25" width="20" height="8" rx="1.5" fill="#e74c3c"/>
+      <svg viewBox="0 0 68 58" width="54" height="46" aria-hidden="true">
+        <defs>
+          <linearGradient id="${uid}_box" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="55%" stop-color="#f0f4f7"/>
+            <stop offset="100%" stop-color="#cfd8df"/>
+          </linearGradient>
+          <linearGradient id="${uid}_red" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff5e57"/>
+            <stop offset="100%" stop-color="#b81d18"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="34" cy="52" rx="24" ry="3.5" fill="rgba(0,0,0,0.28)"/>
+        <!-- Molded handle -->
+        <path d="M23,14 L23,9 Q23,6 26,6 L42,6 Q45,6 45,9 L45,14" fill="none" stroke="#c0392b" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M25,13 L25,9.5 Q25,8 27,8 L41,8 Q43,8 43,9.5 L43,13" fill="none" stroke="#ff948e" stroke-width="1" opacity="0.6"/>
+        <!-- Enameled steel case -->
+        <rect x="7" y="13" width="54" height="36" rx="7" fill="url(#${uid}_box)" stroke="#9aa8b4" stroke-width="1.4"/>
+        <line x1="8" y1="20" x2="60" y2="20" stroke="#c4cfd8" stroke-width="1"/>
+        <!-- Chrome latches -->
+        <rect x="15" y="17" width="6.5" height="6" rx="1.2" fill="#95a5a6" stroke="#536168" stroke-width="0.9"/>
+        <rect x="46.5" y="17" width="6.5" height="6" rx="1.2" fill="#95a5a6" stroke="#536168" stroke-width="0.9"/>
+        <!-- Raised Red Cross Emblem -->
+        <circle cx="34" cy="34" r="11.5" fill="#fff5f5" stroke="#e5b8b8" stroke-width="1"/>
+        <rect x="30.5" y="25.5" width="7" height="17" rx="1.5" fill="url(#${uid}_red)"/>
+        <rect x="25.5" y="30.5" width="17" height="7" rx="1.5" fill="url(#${uid}_red)"/>
+        <rect x="11" y="15" width="46" height="3" rx="1.5" fill="#ffffff" opacity="0.75"/>
       </svg>`;
   }
+
   if (t === "clip") {
     return `
-      <svg viewBox="0 0 60 52" width="46" height="40">
-        <path d="M18 10 L42 10 L46 44 L22 46 Z" fill="#566573" stroke="#17202a" stroke-width="2.5" stroke-linejoin="round"/>
-        <rect x="23" y="16" width="15" height="6" rx="2" fill="#f39c12"/>
-        <rect x="24" y="25" width="15" height="6" rx="2" fill="#f39c12"/>
-        <rect x="25" y="34" width="15" height="6" rx="2" fill="#e74c3c"/>
+      <svg viewBox="0 0 68 58" width="54" height="46" aria-hidden="true">
+        <defs>
+          <linearGradient id="${uid}_stl" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#303c48"/>
+            <stop offset="40%" stop-color="#647587"/>
+            <stop offset="100%" stop-color="#1e2730"/>
+          </linearGradient>
+          <linearGradient id="${uid}_brs" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe799"/>
+            <stop offset="45%" stop-color="#d99b26"/>
+            <stop offset="100%" stop-color="#8c5c0c"/>
+          </linearGradient>
+          <linearGradient id="${uid}_cop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f3a476"/>
+            <stop offset="55%" stop-color="#b85627"/>
+            <stop offset="100%" stop-color="#6b2b10"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="34" cy="52" rx="20" ry="3.5" fill="rgba(0,0,0,0.3)"/>
+        <!-- Blued-steel magazine body -->
+        <path d="M18,9 L45,9 L51,48 L22,50 Z" fill="url(#${uid}_stl)" stroke="#121921" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M21,12 L25,47" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+        <!-- 3 Gleaming Brass & Copper Cartridges visible in window -->
+        <g>
+          <rect x="24" y="15" width="14" height="6.5" rx="1.4" fill="url(#${uid}_brs)" stroke="#5c3b07" stroke-width="0.7"/>
+          <path d="M38,15 L42.5,15.8 Q45,18.2 42.5,20.7 L38,21.5 Z" fill="url(#${uid}_cop)"/>
+          <rect x="25.5" y="25" width="14" height="6.5" rx="1.4" fill="url(#${uid}_brs)" stroke="#5c3b07" stroke-width="0.7"/>
+          <path d="M39.5,25 L44,25.8 Q46.5,28.2 44,30.7 L39.5,31.5 Z" fill="url(#${uid}_cop)"/>
+          <rect x="27" y="35" width="14" height="6.5" rx="1.4" fill="url(#${uid}_brs)" stroke="#5c3b07" stroke-width="0.7"/>
+          <path d="M41,35 L45.5,35.8 Q48,38.2 45.5,40.7 L41,41.5 Z" fill="url(#${uid}_cop)"/>
+        </g>
+        <!-- Floorplate -->
+        <rect x="20" y="47" width="33" height="4.5" rx="1.8" fill="#232d38" stroke="#0d131a" stroke-width="1"/>
       </svg>`;
   }
-  // Godfather seal
+
+  // Godfather Royal Gold Crown on Crimson Velvet Cushion
   return `
-    <svg viewBox="0 0 60 56" width="48" height="44">
-      <path d="M8 42 L13 16 L24 27 L30 11 L36 27 L47 16 L52 42 Z" fill="#f1c40f" stroke="#7d5a00" stroke-width="2.5" stroke-linejoin="round"/>
-      <rect x="10" y="42" width="40" height="7" rx="3" fill="#d4ac0d" stroke="#7d5a00" stroke-width="2"/>
-      <circle cx="30" cy="10" r="3.5" fill="#e74c3c"/>
-      <circle cx="13" cy="15" r="3" fill="#3498db"/>
-      <circle cx="47" cy="15" r="3" fill="#2ecc71"/>
+    <svg viewBox="0 0 68 60" width="56" height="48" aria-hidden="true">
+      <defs>
+        <linearGradient id="${uid}_gld" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fff4b8"/>
+          <stop offset="35%" stop-color="#f3c13a"/>
+          <stop offset="75%" stop-color="#b97b0c"/>
+          <stop offset="100%" stop-color="#f7d35e"/>
+        </linearGradient>
+        <radialGradient id="${uid}_vel" cx="50%" cy="35%" r="60%">
+          <stop offset="0%" stop-color="#c92a3e"/>
+          <stop offset="100%" stop-color="#690e1c"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="34" cy="53" rx="25" ry="4" fill="rgba(0,0,0,0.34)"/>
+      <!-- Tufted Crimson Velvet Pillow -->
+      <path d="M11,44 Q34,37 57,44 Q59,51 52,53 Q34,56 16,53 Q9,51 11,44 Z" fill="url(#${uid}_vel)" stroke="#4a0912" stroke-width="1.3"/>
+      <path d="M13,47 Q34,52 55,47" stroke="#f0c14b" stroke-width="1.1" fill="none" stroke-dasharray="2.5 1.8"/>
+      <!-- Sculpted 24K Gold Crown -->
+      <path d="M14,42 L17,17 L27,28 L34,11 L41,28 L51,17 L54,42 Z" fill="url(#${uid}_gld)" stroke="#6d4704" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M17,40 L19.5,22 L27.5,31 L34,16 L40.5,31 L48.5,22 L51,40 Z" fill="#fff7cc" opacity="0.22"/>
+      <!-- Crown Rim Band & Jewels -->
+      <rect x="14" y="37.5" width="40" height="6.5" rx="2.5" fill="url(#${uid}_gld)" stroke="#6d4704" stroke-width="1.3"/>
+      <ellipse cx="34" cy="40.7" rx="3.4" ry="2.2" fill="#e63946" stroke="#fff3b0" stroke-width="0.7"/>
+      <circle cx="22.5" cy="40.7" r="1.9" fill="#2ecc71" stroke="#fff3b0" stroke-width="0.6"/>
+      <circle cx="45.5" cy="40.7" r="1.9" fill="#3498db" stroke="#fff3b0" stroke-width="0.6"/>
+      <!-- Tip Pearls / Rubies -->
+      <circle cx="34" cy="9.5" r="3" fill="#ff4d5a" stroke="#6d4704" stroke-width="1"/>
+      <circle cx="33.2" cy="8.7" r="0.9" fill="#ffffff"/>
+      <circle cx="17" cy="15.5" r="2.5" fill="#fff4c4" stroke="#6d4704" stroke-width="0.9"/>
+      <circle cx="51" cy="15.5" r="2.5" fill="#fff4c4" stroke="#6d4704" stroke-width="0.9"/>
     </svg>`;
 }
 

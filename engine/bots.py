@@ -65,8 +65,6 @@ def _threat_score(room: GameRoom, bot: Player, other: Player) -> float:
     if other.power == "lucky_man":
         # Avoid piling onto Lucky Man if someone else might already target them
         score -= 8.0
-    if other.power == "unbreakable":
-        score -= 4.0
     score += random.uniform(0, 12.0)
     return score
 

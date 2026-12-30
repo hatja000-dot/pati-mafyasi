@@ -60,18 +60,18 @@ const LOOT_CATEGORY_LABELS = {
 
 const PHASE_TITLES = {
   LOBBY: "Lobi",
-  HUSTLER_SWAP: "🃏 Üçkağıtçı Gücü — Gizli Mermi Takası",
-  CHOOSE_BULLET: "🔫 ADIM 1: Gizlice Mermi Kartını Seç!",
-  HOLD_UP: "🎯 ADIM 2: 1... 2... 3! Silahını Doğrult!",
-  KID_AIM: "⚡ Çaylak Gücü — Son Nişan Alınıyor!",
-  CUNNING_SWAP: "🦊 Kurnaz Gücü — Mermi Değişimi",
-  GODFATHER_PRIVILEGE: "👑 ADIM 3: Başkedi Ayrıcalığı!",
-  COURAGE: "🐔 ADIM 4: 1... 2... 3! Cesaret Testi!",
-  SMART_SWAP: "🧠 Zeki Gücü — Mermi Kurtarma",
-  SHOOTOUT_REVEAL: "💥 ADIM 5: BANG! BANG! BANG!",
-  DICTATOR_BAN: "👑 Diktatör Gücü — Ganimet Yasağı",
-  LOOT_SHARE: "💰 ADIM 6: Ganimet Paylaşımı",
-  GAME_OVER: "🏆 OYUN BİTTİ!",
+  HUSTLER_SWAP: "🃏 Üçkağıtçı",
+  CHOOSE_BULLET: "🔫 Mermi Seç",
+  HOLD_UP: "🎯 Nişan Al",
+  KID_AIM: "⚡ Çaylak Nişanı",
+  CUNNING_SWAP: "🦊 Kurnaz",
+  GODFATHER_PRIVILEGE: "👑 Başkedi",
+  COURAGE: "🦁 Cesaret",
+  SMART_SWAP: "🧠 Zeki",
+  SHOOTOUT_REVEAL: "💥 Çatışma",
+  DICTATOR_BAN: "👑 Diktatör",
+  LOOT_SHARE: "💰 Ganimet",
+  GAME_OVER: "🏆 Oyun Bitti",
 };
 
 const state = {
@@ -150,6 +150,19 @@ async function sendAction(action, payload = {}) {
   }
 }
 
+function sendSilentAction(action, payload = {}) {
+  if (!state.roomCode || !state.playerId) return;
+  fetch(`/api/rooms/${state.roomCode}/action`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      player_id: state.playerId,
+      action,
+      payload,
+    }),
+  }).catch(() => {});
+}
+
 function getMe() {
   if (!state.game || !state.playerId) return null;
   return state.game.players.find((p) => p.id === state.playerId) || null;
@@ -163,6 +176,7 @@ function getPlayer(id) {
 function switchView(viewId) {
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   $(viewId).classList.add("active");
+  document.body.classList.toggle("aso-dark-view", viewId === "view-home" || viewId === "view-lobby");
 }
 
 function saveSession() {
@@ -303,91 +317,210 @@ function getSelectedHomeGame() {
   );
 }
 
+const HOME_MODE_ART = {
+  pati_mafyasi: {
+    img: "/assets/pati-mafyasi-board.jpg",
+    logoHtml: `PATİ <span>MAFYASI</span>`,
+    logoClass: "style-noir",
+    tag: "BLÖF",
+    genre: "CA$H 'N GUNS · BLÖF & ÇIKARIM",
+  },
+  havpoly: {
+    img: "/assets/havpoly-board.jpg",
+    logoHtml: `HAV<span>POLY</span>`,
+    logoClass: "style-pop",
+    tag: "TİCARET",
+    genre: "MONOPOLY · EMLAK & KEMİK",
+  },
+};
+
+const COMING_SOON_MODES = [
+  {
+    id: "pati_yarisi",
+    name: "Pati Yarışı",
+    img: "/assets/pati-yarisi-board.jpg",
+    logoHtml: `PATİ <span>YARIŞI</span>`,
+    logoClass: "style-race",
+    players: "2–8 Oyuncu",
+    tag: "YARIŞ",
+    genre: "ARCADE KART YARIŞI",
+    desc: "Neon pistlerde turbo drift at, kemik roketlerini ateşle ve bitiş çizgisini ilk geçen pati ol.",
+  },
+  {
+    id: "kemik_avi",
+    name: "Kemik Avı",
+    img: "/assets/kemik-avi-board.jpg",
+    logoHtml: `KEMİK <span>AVI</span>`,
+    logoClass: "style-lime",
+    players: "4–10 Oyuncu",
+    tag: "PARTİ",
+    genre: "KAOTİK PARTİ ARENASI",
+    desc: "Uçan parkurlarda zıpla, rakiplerini it ve altın kemik sandığını kapan ilk takım ol.",
+  },
+];
+
 function renderHomeGamePicker() {
   const grid = $("home-games-grid");
   if (!grid) return;
 
-  const cardsHtml = state.gamesCatalog
-    .map((g) => {
-      const sel = g.id === state.selectedHomeGameMode;
-      return `
-        <div class="game-mode-card ${sel ? "selected" : ""}" data-home-game="${g.id}">
-          <div class="game-mode-top">
-            <span class="game-mode-icon">${g.icon}</span>
-            <span class="pill ${sel ? "pill-gold" : ""}">${g.min_players}–${g.max_players} Oyuncu</span>
+  const playableCards = state.gamesCatalog.map((g) => {
+    const art = HOME_MODE_ART[g.id] || HOME_MODE_ART.pati_mafyasi;
+    const sel = g.id === state.selectedHomeGameMode;
+    return `
+      <button type="button" class="aso-mode-tile ${sel ? "selected" : ""}" data-home-game="${g.id}">
+        <div class="aso-tile-box">
+          <img class="aso-tile-img" src="${art.img}" alt="${escapeHtml(g.name)}" />
+          <div class="aso-tile-scrim"></div>
+          <span class="aso-tile-badge">BATU</span>
+          <div class="aso-tile-logo ${art.logoClass}">${art.logoHtml}</div>
+          <span class="aso-tile-more" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18" cy="12" r="2.2"/></svg>
+          </span>
+        </div>
+        <div class="aso-tile-foot">
+          <div class="aso-tile-name">${escapeHtml(g.name)}</div>
+          <div class="aso-tile-meta">
+            <span>${g.min_players}–${g.max_players} Oyuncu</span>
+            <span class="aso-tile-tag">${art.tag}</span>
           </div>
-          <div class="game-mode-badge">${escapeHtml(g.badge)}</div>
-          <h3>${escapeHtml(g.name)}</h3>
-          <p class="muted small">${escapeHtml(g.description)}</p>
-        </div>`;
-    })
-    .join("");
+        </div>
+      </button>`;
+  });
 
-  const comingSoonCard = `
-    <div class="game-mode-card coming-soon">
-      <div class="game-mode-top">
-        <span class="game-mode-icon">✨</span>
-        <span class="pill">Yakında</span>
-      </div>
-      <div class="game-mode-badge">🧩 YENİ OYUNLAR</div>
-      <h3>Sıradaki Oyun...</h3>
-      <p class="muted small">Aso'nun Boardgamesi tek çatı altında büyümeye hazır! Yeni masa oyunları kolayca eklenebilir.</p>
-    </div>`;
+  const soonCards = COMING_SOON_MODES.map((m) => {
+    const sel = m.id === state.selectedHomePreviewSoon;
+    return `
+      <button type="button" class="aso-mode-tile locked ${sel ? "selected" : ""}" data-soon-game="${m.id}">
+        <div class="aso-tile-box">
+          <img class="aso-tile-img" src="${m.img}" alt="${escapeHtml(m.name)}" />
+          <div class="aso-tile-scrim"></div>
+          <span class="aso-tile-badge">BATU</span>
+          <span class="aso-tile-soon">YAKINDA</span>
+          <div class="aso-tile-logo ${m.logoClass}">${m.logoHtml}</div>
+          <span class="aso-tile-more" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18" cy="12" r="2.2"/></svg>
+          </span>
+        </div>
+        <div class="aso-tile-foot">
+          <div class="aso-tile-name">${escapeHtml(m.name)}</div>
+          <div class="aso-tile-meta">
+            <span>${m.players}</span>
+            <span class="aso-tile-tag">${m.tag}</span>
+          </div>
+        </div>
+      </button>`;
+  });
 
-  grid.innerHTML = cardsHtml + comingSoonCard;
+  grid.innerHTML = playableCards.concat(soonCards).join("");
 
   grid.querySelectorAll("[data-home-game]").forEach((el) => {
     el.addEventListener("click", () => {
       const nextId = el.dataset.homeGame;
+      state.selectedHomePreviewSoon = null;
       if (state.selectedHomeGameMode !== nextId) {
         state.selectedHomeGameMode = nextId;
         const meta = getSelectedHomeGame();
         if (meta && meta.avatars && meta.avatars.length) {
           state.selectedHomeAvatar = meta.avatars[0].id;
         }
-        window.patiAudio.playTick();
-        renderHomeGamePicker();
-        renderHomeAvatarPicker();
       }
+      window.patiAudio.playTick();
+      renderHomeGamePicker();
+      renderHomeAvatarPicker();
+    });
+    el.addEventListener("dblclick", () => {
+      window.patiAudio.playTick();
+      setHomeStep(2);
     });
   });
 
-  // Update Home create box labels to reflect selected game
+  grid.querySelectorAll("[data-soon-game]").forEach((el) => {
+    el.addEventListener("click", () => {
+      state.selectedHomePreviewSoon = el.dataset.soonGame;
+      window.patiAudio.playTick();
+      renderHomeGamePicker();
+    });
+  });
+
+  // Update Hero Backdrop & Hero Copy
+  const soonObj = state.selectedHomePreviewSoon
+    ? COMING_SOON_MODES.find((m) => m.id === state.selectedHomePreviewSoon)
+    : null;
   const cur = getSelectedHomeGame();
-  if (cur) {
-    $("home-avatar-heading").textContent =
-      cur.theme === "dogs" ? "🐶 Köpek Karakterini Seç" : "🐱 Kedi Karakterini Seç";
-    $("home-create-title").textContent = `${cur.icon} ${cur.name} Lobisi Kur`;
-    $("home-create-desc").textContent = `${cur.min_players}–${cur.max_players} oyuncu • ${cur.subtitle}`;
-    $("btn-create-room").textContent = `👑 ${cur.name} Lobisi Kur`;
+  const activeBgId = soonObj ? soonObj.id : (cur ? cur.id : "pati_mafyasi");
+
+  document.querySelectorAll(".aso-hero-img").forEach((img) => {
+    img.classList.toggle("active", img.dataset.bgId === activeBgId);
+  });
+
+  const btnNext = $("btn-step1-next");
+  if (soonObj) {
+    if ($("home-hero-genre")) $("home-hero-genre").textContent = soonObj.genre;
+    if ($("home-hero-title")) $("home-hero-title").textContent = soonObj.name.toUpperCase();
+    if ($("home-hero-desc")) $("home-hero-desc").textContent = soonObj.desc;
+    if ($("home-hero-players")) $("home-hero-players").textContent = soonObj.players;
+    if (btnNext) {
+      btnNext.disabled = true;
+      btnNext.textContent = "YAKINDA GELİYOR";
+    }
+  } else if (cur) {
+    const art = HOME_MODE_ART[cur.id] || HOME_MODE_ART.pati_mafyasi;
+    if ($("home-hero-genre")) $("home-hero-genre").textContent = art.genre;
+    if ($("home-hero-title")) $("home-hero-title").textContent = cur.name.toUpperCase();
+    if ($("home-hero-desc")) $("home-hero-desc").textContent = cur.description || cur.subtitle || "";
+    if ($("home-hero-players")) $("home-hero-players").textContent = `${cur.min_players}–${cur.max_players} Oyuncu`;
+    if (btnNext) {
+      btnNext.disabled = false;
+      btnNext.innerHTML = `DEVAM ET <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
+    }
+    const createTitle = $("home-create-title");
+    if (createTitle) createTitle.textContent = cur.name.toUpperCase();
+    updateHomePlayerSummaries();
+  }
+}
+
+function updateHomePlayerSummaries() {
+  const cur = getSelectedHomeGame();
+  const rawName = ($("input-name")?.value || "").trim();
+  const displayName = rawName || (window.AsoStudio ? window.AsoStudio.account.name : "Aso");
+  const cosSummary = window.AsoStudio ? window.AsoStudio.getSummaryText() : "";
+
+  const pass = $("step3-player-pass");
+  if (pass && cur) {
+    pass.textContent = `${displayName} · ${cur.name}${cosSummary ? " · " + cosSummary : ""}`;
+  }
+}
+
+function setHomeStep(stepNum) {
+  const clamped = Math.max(1, Math.min(3, Number(stepNum) || 1));
+  if (clamped > 1 && state.selectedHomePreviewSoon) {
+    state.selectedHomePreviewSoon = null;
+    renderHomeGamePicker();
+  }
+  state.homeStep = clamped;
+  updateHomePlayerSummaries();
+
+  const homeView = $("view-home");
+  if (homeView) homeView.classList.toggle("step-focus", clamped > 1);
+
+  [1, 2, 3].forEach((n) => {
+    const pane = $(`home-step-${n}`);
+    if (pane) pane.classList.toggle("active", n === clamped);
+  });
+
+  document.querySelectorAll(".step-pill[data-home-step]").forEach((btn) => {
+    const n = Number(btn.dataset.homeStep);
+    btn.classList.toggle("active", n === clamped);
+    btn.classList.toggle("done", n < clamped);
+  });
+
+  if (clamped === 2 && window.AsoStudio) {
+    window.AsoStudio.activate3D();
   }
 }
 
 function renderHomeAvatarPicker() {
-  const container = $("home-avatar-picker");
-  const cur = getSelectedHomeGame();
-  const avatars = (cur && cur.avatars) || DEFAULT_AVATARS;
-  if (!avatars.some((a) => a.id === state.selectedHomeAvatar)) {
-    state.selectedHomeAvatar = avatars[0].id;
-  }
-
-  container.innerHTML = avatars
-    .map(
-      (av) => `
-      <div class="avatar-option ${state.selectedHomeAvatar === av.id ? "selected" : ""}" data-avatar="${av.id}">
-        ${window.PatiArt.renderAvatarSVG(av.id, "normal", 56)}
-        <span>${av.name}</span>
-      </div>`
-    )
-    .join("");
-
-  container.querySelectorAll(".avatar-option").forEach((el) => {
-    el.addEventListener("click", () => {
-      state.selectedHomeAvatar = el.dataset.avatar;
-      window.patiAudio.playTick();
-      renderHomeAvatarPicker();
-    });
-  });
+  updateHomePlayerSummaries();
 }
 
 function renderLobby() {
@@ -401,12 +534,9 @@ function renderLobby() {
   $("lobby-room-code").textContent = g.code;
   $("lobby-player-count").textContent = g.players.length;
   $("lobby-max-players").textContent = maxP;
-  $("lobby-min-badge").textContent = `${minP}–${maxP} Oyuncu`;
-  $("lobby-brand-badge").textContent = `ASO'NUN BOARDGAMESİ • ${meta.badge || "LOBİ"}`;
+  $("lobby-min-badge").textContent = `${minP}–${maxP}`;
   $("lobby-game-title").textContent = `${meta.icon || ""} ${meta.name}`;
-  $("lobby-game-subtitle").textContent = meta.subtitle || "";
-  $("lobby-players-heading").textContent =
-    meta.theme === "dogs" ? "Masadaki Köpekler" : "Masadaki Kediler";
+  $("lobby-players-heading").textContent = "Oyuncular";
 
   // Game Mode Switcher bar in Lobby
   const switcher = $("lobby-mode-switcher");
@@ -419,7 +549,6 @@ function renderLobby() {
                   data-switch-mode="${gm.id}"
                   ${!isHost || active ? "disabled" : ""}>
             <span>${gm.icon} ${escapeHtml(gm.name)}</span>
-            <span class="pill" style="font-size:0.72rem;">${gm.min_players}–${gm.max_players}p</span>
           </button>`;
       })
       .join("");
@@ -432,9 +561,6 @@ function renderLobby() {
         };
       });
     }
-    $("lobby-mode-hint").textContent = isHost
-      ? "Oyun modunu dilediğin an değiştir — herkes otomatik yeni oyuna geçer!"
-      : "Oyun modunu sadece lobi kurucusu değiştirebilir.";
   }
 
   // Public Online / LAN invite banner
@@ -448,12 +574,12 @@ function renderLobby() {
   if (publicBase) {
     const onlineUrl = `${publicBase.replace(/\/$/, "")}/?room=${g.code}`;
     lanBanner.classList.remove("hidden");
-    lanBanner.innerHTML = `🌐 <strong>İnternet Davet Linki (Başka Şehirlerden Katılım):</strong> <code>${onlineUrl}</code>`;
+    lanBanner.innerHTML = `🌐 <code>${onlineUrl}</code>`;
   } else if (state.serverInfo && state.serverInfo.lan_ips && state.serverInfo.lan_ips.length > 0) {
     const ip = state.serverInfo.lan_ips[0];
     const lanUrl = `http://${ip}:${state.serverInfo.port}/?room=${g.code}`;
     lanBanner.classList.remove("hidden");
-    lanBanner.innerHTML = `📡 Aynı Wi-Fi'deki arkadaşların bu adresten katılabilir: <code>${lanUrl}</code>`;
+    lanBanner.innerHTML = `📡 <code>${lanUrl}</code>`;
   } else {
     lanBanner.classList.add("hidden");
   }
@@ -463,16 +589,34 @@ function renderLobby() {
   list.innerHTML = g.players
     .map((p) => {
       const badges = [];
+      if (p.is_king || (g.prev_winner_id && p.id === g.prev_winner_id)) {
+        badges.push(`<span class="pill pill-gold">🏆 Kral Koltuğu</span>`);
+      }
       if (p.is_host) badges.push(`<span class="pill pill-gold">👑 Kurucu</span>`);
       if (p.is_bot) badges.push(`<span class="pill">🤖 Bot</span>`);
       if (me && p.id === me.id) badges.push(`<span class="pill">Sen</span>`);
       const canKick = isHost && p.id !== me.id;
+      const cosTags = [];
+      if (p.cosmetics && window.AsoStudio) {
+        const coat = window.AsoStudio.CAT_COATS[p.cosmetics.fur];
+        if (coat) cosTags.push(coat.label);
+        const addCos = (id) => {
+          if (!id || id.endsWith("-none")) return;
+          const item = window.AsoStudio.COSMETICS.find((x) => x.id === id);
+          if (item) cosTags.push(item.name);
+        };
+        addCos(p.cosmetics.hat);
+        addCos(p.cosmetics.outfit);
+        addCos(p.cosmetics.weapon);
+        (p.cosmetics.acc || []).forEach(addCos);
+      }
       return `
         <div class="lobby-player-row">
           <div class="lobby-player-info">
             ${window.PatiArt.renderAvatarSVG(p.avatar_id, "normal", 44)}
             <div>
               <strong>${escapeHtml(p.name)}</strong>
+              ${cosTags.length ? `<div class="lobby-cosmetic-tags">${escapeHtml(cosTags.join(" · "))}</div>` : ""}
               <div style="display:flex;gap:5px;margin-top:3px;">${badges.join("")}</div>
             </div>
           </div>
@@ -490,8 +634,7 @@ function renderLobby() {
   $("lobby-guest-wait").classList.toggle("hidden", isHost);
   $("btn-add-bot").disabled = g.players.length >= maxP;
   $("btn-start-game").disabled = g.players.length < minP || g.players.length > maxP;
-  $("btn-start-game").textContent =
-    g.game_mode === "havpoly" ? "🎲 HavPoly'yi Başlat!" : "🔫 Soygunu Başlat!";
+  $("btn-start-game").textContent = "🚀 Başlat";
 
   // Dynamic game-specific settings panel
   $("lobby-settings-pati_mafyasi").classList.toggle("hidden", g.game_mode !== "pati_mafyasi");
@@ -531,7 +674,10 @@ function renderLobby() {
 
   avPicker.querySelectorAll(".avatar-option:not(.taken)").forEach((el) => {
     el.addEventListener("click", () => {
-      sendAction("update_profile", { avatar_id: el.dataset.lobbyAv });
+      sendAction("update_profile", {
+        avatar_id: el.dataset.lobbyAv,
+        cosmetics: window.AsoStudio ? window.AsoStudio.getCosmeticsPayload() : null,
+      });
     });
   });
 }
@@ -587,6 +733,18 @@ function getSeatPositions(count) {
   return layouts[count] || layouts[8];
 }
 
+function updateFPSControlsUI(info) {
+  const arena = $("felt-arena");
+  const btnFps = $("btn-cam-fps");
+  const btnOrbit = $("btn-cam-orbit");
+  if (!info) return;
+
+  const isFPS = info.mode === "fps";
+  if (arena) arena.classList.toggle("mode-fps", isFPS);
+  if (btnFps) btnFps.classList.toggle("active", isFPS);
+  if (btnOrbit) btnOrbit.classList.toggle("active", !isFPS);
+}
+
 function ensureScene3D() {
   if (state.scene3d) return state.scene3d;
   const arena = $("felt-arena");
@@ -595,14 +753,41 @@ function ensureScene3D() {
   state.scene3d = new window.PatiScene3D(arena, {
     onSeatClick: (playerId) => handleSeatInteraction(playerId),
     onLootClick: (lootId, isGodfather) => handleLootInteraction(lootId, isGodfather),
+    onBulletCardClick: (cardType) => {
+      const g = state.game;
+      const me = getMe();
+      if (!g || !me || g.phase !== "CHOOSE_BULLET" || !me.alive || me.has_chosen_bullet) return;
+      window.patiAudio.playClick();
+      sendAction("choose_bullet", { card_type: cardType });
+    },
+    onInspectChange: () => {
+      // Zero floating inspect helper textbars on screen (click anywhere or ESC releases!)
+      const pill = $("fps-inspect-pill");
+      if (pill) pill.classList.add("hidden");
+    },
+    onInspectSync: (syncData) => {
+      sendSilentAction("inspect", syncData);
+    },
+    onCameraModeChange: (info) => {
+      updateFPSControlsUI(info);
+      updateEyeWoundOverlay();
+    },
+    onHoverChange: ({ clickable }) => {
+      const ch = $("fps-crosshair");
+      if (!ch) return;
+      // Keep screen clean (no static reticle/laser); only subtle cursor change on clickable cats
+      ch.classList.remove("is-visible", "is-target");
+    },
     onFrameProject: (posMap) => {
       document.querySelectorAll(".seat-card[data-seat-id]").forEach((el) => {
         const pt = posMap.get(el.dataset.seatId);
         if (!pt || !pt.visible) {
           el.style.opacity = "0";
+          el.style.pointerEvents = "none";
           return;
         }
         el.style.opacity = "";
+        el.style.pointerEvents = "";
         el.style.left = `${pt.x}px`;
         el.style.top = `${pt.y}px`;
       });
@@ -616,6 +801,9 @@ function handleSeatInteraction(sid) {
   if (!mode) return;
   window.patiAudio.playTick();
   if (mode === "aim") {
+    if (state.scene3d && state.scene3d.onLocalAimTrigger) {
+      state.scene3d.onLocalAimTrigger(sid);
+    }
     sendAction("aim_gun", { target_id: sid });
   } else if (mode === "gf_pick_shooter") {
     state.gfSelectedShooter = sid;
@@ -664,16 +852,55 @@ function handleLootInteraction(lid, isGodfather) {
   }
 }
 
+const tr = (k, fb = "") => (window.BatuI18n ? window.BatuI18n.t(k, fb) : fb || k);
+
+let _phaseSplashTimers = [];
+function triggerPhaseSplash(phase) {
+  const el = $("phase-splash-overlay");
+  if (!el || !phase || phase === "LOBBY") return;
+  _phaseSplashTimers.forEach((id) => clearTimeout(id));
+  _phaseSplashTimers = [];
+
+  const title = tr(`phase_${phase}`, PHASE_TITLES[phase] || phase);
+  const showText = (txt, isCount = false) => {
+    el.textContent = txt;
+    el.className = `phase-splash-overlay is-visible ${isCount ? "is-count" : ""}`;
+    void el.offsetWidth;
+    el.classList.add("is-pop");
+  };
+  const hideText = () => {
+    el.className = "phase-splash-overlay";
+  };
+
+  if (["HOLD_UP", "COURAGE", "SHOOTOUT_REVEAL"].includes(phase)) {
+    // Real 1-second intervals (1000ms per count: 1 ... 2 ... 3 ... PHASE!)
+    showText("1", true);
+    _phaseSplashTimers.push(setTimeout(() => showText("2", true), 1000));
+    _phaseSplashTimers.push(setTimeout(() => showText("3", true), 2000));
+    _phaseSplashTimers.push(setTimeout(() => showText(title, false), 3000));
+    _phaseSplashTimers.push(setTimeout(hideText, 4400));
+  } else {
+    showText(title, false);
+    _phaseSplashTimers.push(setTimeout(hideText, 1800));
+  }
+}
+
 function renderGame() {
   const g = state.game;
   const me = getMe();
 
-  // Top HUD
-  $("hud-room-badge").textContent = `ODA: ${g.code}`;
-  $("hud-round-badge").textContent = `TUR ${g.round_num} / ${g.max_rounds}`;
-  $("hud-phase-banner").textContent = PHASE_TITLES[g.phase] || g.phase;
+  // Bare bold white top HUD (zero pill clutter!)
+  $("hud-room-badge").textContent = g.code;
+  $("hud-round-badge").textContent = `${tr("round_short", "ROUND")} ${g.round_num}/${g.max_rounds}`;
+  $("hud-phase-banner").textContent = tr(`phase_${g.phase}`, PHASE_TITLES[g.phase] || g.phase);
   $("hud-stash-count").textContent = me && me.loot ? me.loot.length : 0;
   $("btn-toggle-mute").textContent = window.patiAudio.muted ? "🔇" : "🔊";
+
+  const splashKey = `${g.round_num}:${g.phase}`;
+  if (state._lastSplashKey !== splashKey) {
+    state._lastSplashKey = splashKey;
+    triggerPhaseSplash(g.phase);
+  }
 
   renderSeats();
   renderCenterTable();
@@ -754,31 +981,30 @@ function renderSeats() {
         (isGodfatherRedirect && state.gfSelectedShooter === p.id) ||
         (isHustlerTurn && state.hustlerTarget === p.id);
 
-      // Status badge
-      let badgeHtml = "";
+      // Bare bold white status text (NO boxes, NO textbars, NO hearts, NO role pills!)
+      let miniStateHtml = "";
       if (!p.alive) {
-        badgeHtml = `<span class="seat-status-badge danger">💀 ELENDİ</span>`;
+        miniStateHtml = `<span class="seat-mini-state danger">${tr("status_dead", "DEAD")}</span>`;
       } else if (p.shot_this_round && g.phase === "SHOOTOUT_REVEAL") {
-        badgeHtml = `<span class="seat-status-badge danger">💥 VURULDU</span>`;
+        miniStateHtml = `<span class="seat-mini-state danger">${tr("status_shot", "SHOT")}</span>`;
       } else if (!p.standing && ["SMART_SWAP", "SHOOTOUT_REVEAL", "LOOT_SHARE", "DICTATOR_BAN"].includes(g.phase)) {
-        badgeHtml = `<span class="seat-status-badge">🐔 EĞİLDİ</span>`;
+        miniStateHtml = `<span class="seat-mini-state">${tr("status_ducked", "DUCKED")}</span>`;
       } else if (g.phase === "CHOOSE_BULLET" && p.has_chosen_bullet) {
-        badgeHtml = `<span class="seat-status-badge ok">✓ Hazır</span>`;
+        miniStateHtml = `<span class="seat-mini-state ok">${tr("status_ready", "READY")}</span>`;
       } else if (g.phase === "HOLD_UP" && p.has_aimed) {
-        badgeHtml = `<span class="seat-status-badge ok">🎯 Kilitli</span>`;
+        miniStateHtml = `<span class="seat-mini-state ok">${tr("status_locked", "AIMED")}</span>`;
       } else if (g.phase === "COURAGE" && p.has_chosen_courage) {
-        badgeHtml = `<span class="seat-status-badge ok">✓ Seçti</span>`;
+        miniStateHtml = `<span class="seat-mini-state ok">${tr("status_picked", "PICKED")}</span>`;
       } else if (isActiveLootTurn) {
-        badgeHtml = `<span class="seat-status-badge ok">💰 SEÇİYOR</span>`;
+        miniStateHtml = `<span class="seat-mini-state turn">${tr("status_picking", "LOOTING")}</span>`;
       }
 
-      // Wounds hearts
-      const remaining = Math.max(0, p.max_wounds - p.wounds);
-      const hearts = "❤️".repeat(remaining) + "🖤".repeat(Math.min(p.wounds, p.max_wounds));
-
-      const powerBadge = p.power
-        ? `<div class="seat-power-tag" title="${escapeHtml(p.power.description)}">${p.power.badge} ${escapeHtml(p.power.name)}</div>`
-        : "";
+      const EMOTE_ICONS = { ok: "👌", middle: "🖕", thumbsup: "👍", peace: "✌️", horns: "🤘", wave: "👋" };
+      const recentEmote =
+        p.last_emote && p.last_emote.ts && Date.now() / 1000 - p.last_emote.ts < 4.5
+          ? EMOTE_ICONS[p.last_emote.gesture] || ""
+          : "";
+      const emoteHtml = recentEmote ? `<span class="seat-emote-bubble">${recentEmote}</span>` : "";
 
       const classes = [
         "seat-card",
@@ -792,58 +1018,96 @@ function renderSeats() {
         .filter(Boolean)
         .join(" ");
 
+      const isKing = p.is_king || (g.prev_winner_id && p.id === g.prev_winner_id);
       return `
         <div class="${classes}"
              data-seat-id="${p.id}"
              data-click-mode="${clickMode}"
              style="left:${px}%; top:${py}%;">
-          ${badgeHtml}
-          <div class="seat-top">
-            <div class="seat-avatar-wrap">
-              ${p.is_godfather ? `<span class="gf-crown" title="Başkedi (Godfather)">👑</span>` : ""}
-              ${window.PatiArt.renderCatSVG(p.avatar_id, catState, 46)}
-            </div>
-            <div class="seat-meta">
-              <div class="seat-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
-              <div class="seat-wounds" title="Can: ${remaining}/${p.max_wounds}">${hearts}</div>
-              ${powerBadge}
-            </div>
-          </div>
-          <div class="seat-stats">
-            <span title="Banknot Kartı">💵 ${p.loot_summary.bills_count}</span>
-            <span title="Elmas Kartı">💎 ${p.loot_summary.diamonds_count}</span>
-            <span title="Tablo Sayısı">🎨 ${p.loot_summary.paintings_count}</span>
-            <span title="Eldeki Mermi">🃏 ${p.hand_count}</span>
-          </div>
+          ${emoteHtml}
+          <span class="seat-name" title="${escapeHtml(p.name)}">${isKing ? "🏆 " : ""}${escapeHtml(p.name)}</span>
+          ${miniStateHtml}
         </div>`;
     })
     .join("");
 
-  // Bind seat nameplate clicks
-  container.querySelectorAll(".seat-card[data-click-mode]").forEach((card) => {
+  updateEyeWoundOverlay();
+
+  // Bind seat nameplate clicks & FPS hover aim tracking!
+  container.querySelectorAll(".seat-card[data-seat-id]").forEach((card) => {
+    const sid = card.dataset.seatId;
     const mode = card.dataset.clickMode;
+    card.addEventListener("pointerenter", () => {
+      if (state.scene3d && state.scene3d.setHoveredSeat) state.scene3d.setHoveredSeat(sid);
+    });
+    card.addEventListener("pointerleave", () => {
+      if (state.scene3d && state.scene3d.setHoveredSeat) state.scene3d.setHoveredSeat(null);
+    });
     if (!mode) return;
-    card.addEventListener("click", () => handleSeatInteraction(card.dataset.seatId));
+    card.addEventListener("click", () => handleSeatInteraction(sid));
   });
+}
+
+function updateEyeWoundOverlay() {
+  const ov = $("fps-eye-wound-overlay");
+  if (!ov) return;
+  const me = getMe();
+  const isFPS = !state.scene3d || state.scene3d.cameraMode === "fps";
+  const rightEyeBlind = Boolean(isFPS && me && me.alive && (me.wounds || 0) >= 1);
+  ov.classList.toggle("is-blind-right", rightEyeBlind);
 }
 
 function drawAimOverlay() {
   // Handled in real-time 3D WebGL by PatiScene3D
 }
 
+function formatShootoutRow(e) {
+  const s = escapeHtml(e.shooter_name || "");
+  const t = escapeHtml(e.target_name || "");
+  if (e.outcome === "BANG") {
+    return `<span class="shootout-main">💥 ${s} → ${t}</span><span class="shootout-tag bang">BANG</span>`;
+  }
+  if (e.outcome === "CLICK") {
+    return `<span class="shootout-main">🔫 ${s} → ${t}</span><span class="shootout-tag">BOŞ</span>`;
+  }
+  if (e.outcome === "DUCKED") {
+    return `<span class="shootout-main">🐔 ${s}</span><span class="shootout-tag">EĞİLDİ</span>`;
+  }
+  if (e.outcome === "TARGET_DUCKED") {
+    return `<span class="shootout-main">🐔 ${s} → ${t}</span><span class="shootout-tag">EĞİLDİ</span>`;
+  }
+  if (e.outcome === "PROFESSIONAL_STEAL") {
+    return `<span class="shootout-main">🕶️ ${s} → ${t}</span><span class="shootout-tag gold">ÇALDI</span>`;
+  }
+  if (e.outcome === "LUCKY_DODGE") {
+    return `<span class="shootout-main">🍀 ${t}</span><span class="shootout-tag gold">KURTULDU</span>`;
+  }
+  return `<span class="shootout-main">${escapeHtml(e.text)}</span>`;
+}
+
 function renderCenterTable() {
   const g = state.game;
   const me = getMe();
+  const tableCenter = $("table-center");
   const header = $("center-header");
   const content = $("center-content");
 
-  if (g.phase === "SHOOTOUT_REVEAL") {
-    header.textContent = "💥 ÇATIŞMA SONUÇLARI";
+  const isShootout = g.phase === "SHOOTOUT_REVEAL";
+
+  if (tableCenter) {
+    tableCenter.classList.toggle("shootout-right-log", isShootout);
+    // Hide the redundant 💰 Ganimet (8) pill completely — only show subtle right-side log during SHOOTOUT_REVEAL!
+    tableCenter.classList.toggle("loot-3d-hidden", !isShootout);
+    tableCenter.classList.remove("fps-loot-collapsed");
+  }
+
+  if (isShootout) {
+    header.textContent = tr("phase_SHOOTOUT_REVEAL", "SHOOTOUT");
     const events = g.shootout_events || [];
     content.innerHTML = `
       <div class="shootout-list">
         ${events
-          .map((e) => `<div class="shootout-row ${e.outcome}">${escapeHtml(e.text)}</div>`)
+          .map((e) => `<div class="shootout-row ${e.outcome}">${formatShootoutRow(e)}</div>`)
           .join("")}
       </div>`;
     return;
@@ -854,15 +1118,14 @@ function renderCenterTable() {
 
   if (g.phase === "LOOT_SHARE") {
     const picker = getPlayer(g.current_loot_picker_id);
-    const banTxt = banned ? ` • YASAK: ${LOOT_CATEGORY_LABELS[banned] || banned}` : "";
+    const banTxt = banned ? ` • ⛔ ${LOOT_CATEGORY_LABELS[banned] || banned}` : "";
     header.textContent = isMyLootTurn
-      ? `💰 SIRA SENDE! Bir ganimet seç${state.greedyMode ? " (AÇGÖZLÜ: 2 KART SEÇ)" : ""}${banTxt}`
-      : `💰 ${picker ? picker.name : ""} ganimet seçiyor...${banTxt}`;
+      ? `💰 Ganimet Seç${state.greedyMode ? " (2 Kart)" : ""}${banTxt}`
+      : `💰 ${picker ? picker.name : ""}${banTxt}`;
   } else if (g.phase === "DICTATOR_BAN") {
-    const target = getPlayer(g.dictator_pending_for);
-    header.textContent = `👑 DİKTATÖR: ${target ? target.name : ""} için yasak kararı veriyor...`;
+    header.textContent = "👑 Diktatör";
   } else {
-    header.textContent = `TUR ${g.round_num} GANİMETİ (${g.center_loot.length} Kart)`;
+    header.textContent = `💰 Ganimet (${g.center_loot.length})`;
   }
 
   // Render loot cards + Godfather token
@@ -871,23 +1134,12 @@ function renderCenterTable() {
       const isBanned = isMyLootTurn && banned === card.type;
       const isSelected = state.greedySelectedIds.includes(card.id);
       const clickable = isMyLootTurn && !isBanned;
-      const sub =
-        card.type === "diamond"
-          ? "Elmas Bonusu"
-          : card.type === "painting"
-          ? "Tablo Seti"
-          : card.type === "medkit"
-          ? "Tüm Yarayı Sil"
-          : card.type === "clip"
-          ? "+1 BANG! Geri Al"
-          : "Nakit";
 
       return `
         <div class="loot-card type-${card.type} ${clickable ? "clickable" : ""} ${isSelected ? "selected" : ""} ${isBanned ? "banned" : ""}"
              data-loot-id="${card.id}">
           ${window.PatiArt.renderLootIconSVG(card)}
           <div class="loot-card-label">${escapeHtml(card.label)}</div>
-          <div class="loot-card-sub">${sub}</div>
         </div>`;
     })
     .join("");
@@ -900,8 +1152,7 @@ function renderCenterTable() {
       <div class="loot-card type-godfather ${gfClickable ? "clickable" : ""} ${gfBanned ? "banned" : ""}"
            data-take-gf="1">
         ${window.PatiArt.renderLootIconSVG({ type: "godfather" })}
-        <div class="loot-card-label">Başkedi Mührü</div>
-        <div class="loot-card-sub">Gelecek Tur Başkedi</div>
+        <div class="loot-card-label">Başkedi</div>
       </div>`;
   }
 
@@ -928,50 +1179,16 @@ function renderActionDock() {
 
   if (!me) return;
 
-  // Left: Player's Special Power
-  if (me.power) {
-    powerBox.innerHTML = `
-      <div class="dock-power-card">
-        <div class="dock-power-title">${me.power.badge} ${escapeHtml(me.power.name)}</div>
-        <div class="dock-power-desc">${escapeHtml(me.power.description)}</div>
-      </div>`;
-  } else {
-    powerBox.innerHTML = `
-      <div class="dock-power-card">
-        <div class="dock-power-title">🐾 Temel Mod</div>
-        <div class="dock-power-desc">Özel karakter güçleri bu masada kapalı. Saf blöf!</div>
-      </div>`;
-  }
+  // Role Card & BANG!/CLICK Cards now live physically on the 3D casino table!
+  powerBox.innerHTML = "";
+  handBox.innerHTML = "";
 
-  // Right: Player's Bullet Hand
   const bangs = me.hand ? me.hand.BANG : 0;
   const clicks = me.hand ? me.hand.CLICK : 0;
-  const canPickBullet = g.phase === "CHOOSE_BULLET" && me.alive && !me.has_chosen_bullet;
 
-  handBox.innerHTML = `
-    <div class="hand-cards">
-      <div class="bullet-card bang ${canPickBullet && bangs > 0 ? "playable" : bangs === 0 ? "disabled" : ""}" data-bullet="BANG">
-        <div class="bullet-card-title">💥 BANG!</div>
-        <div class="bullet-card-count">${bangs} adet elde</div>
-      </div>
-      <div class="bullet-card click ${canPickBullet && clicks > 0 ? "playable" : clicks === 0 ? "disabled" : ""}" data-bullet="CLICK">
-        <div class="bullet-card-title">🔫 CLICK</div>
-        <div class="bullet-card-count">${clicks} adet elde</div>
-      </div>
-    </div>`;
-
-  if (canPickBullet) {
-    handBox.querySelectorAll(".bullet-card.playable").forEach((el) => {
-      el.addEventListener("click", () => {
-        window.patiAudio.playClick();
-        sendAction("choose_bullet", { card_type: el.dataset.bullet });
-      });
-    });
-  }
-
-  // Center: Contextual Phase Controls
+  // Center: Contextual Phase Controls (minimal & scannable)
   if (!me.alive && g.phase !== "SHOOTOUT_REVEAL" && g.phase !== "GAME_OVER") {
-    controls.innerHTML = `<div class="dock-prompt">💀 Oyun dışı kaldın. Çetenin kalanını izliyorsun...</div>`;
+    controls.innerHTML = `<div class="dock-prompt">💀 Elendin</div>`;
     return;
   }
 
@@ -981,18 +1198,18 @@ function renderActionDock() {
     if (myPowerId === "hustler") {
       if (!state.hustlerTarget) {
         controls.innerHTML = `
-          <div class="dock-prompt">🃏 Üçkağıtçı: Masadan kart çekmek istediğin rakibe tıkla (veya pas geç).</div>
+          <div class="dock-prompt">🃏 Rakip seç</div>
           <div class="dock-btn-row">
-            <button class="btn btn-ghost btn-sm" id="btn-hustler-skip">Pas Geç</button>
+            <button class="btn btn-ghost btn-sm" id="btn-hustler-skip">Pas</button>
           </div>`;
         $("btn-hustler-skip").onclick = () => sendAction("hustler_swap", { skip: true });
       } else {
         const tgt = getPlayer(state.hustlerTarget);
         controls.innerHTML = `
-          <div class="dock-prompt">🃏 ${escapeHtml(tgt.name)} oyuncusundan rastgele 1 kart çekip hangisini vereceksin?</div>
+          <div class="dock-prompt">🃏 ${escapeHtml(tgt.name)} ↔ ver</div>
           <div class="dock-btn-row">
-            <button class="btn btn-slate btn-sm" id="btn-hustler-click" ${clicks === 0 ? "disabled" : ""}>CLICK Ver</button>
-            <button class="btn btn-crimson btn-sm" id="btn-hustler-bang" ${bangs === 0 ? "disabled" : ""}>BANG! Ver</button>
+            <button class="btn btn-slate btn-sm" id="btn-hustler-click" ${clicks === 0 ? "disabled" : ""}>CLICK</button>
+            <button class="btn btn-crimson btn-sm" id="btn-hustler-bang" ${bangs === 0 ? "disabled" : ""}>BANG!</button>
             <button class="btn btn-ghost btn-sm" id="btn-hustler-cancel">Geri</button>
           </div>`;
         $("btn-hustler-click").onclick = () => sendAction("hustler_swap", { target_id: state.hustlerTarget, give_card: "CLICK" });
@@ -1000,44 +1217,38 @@ function renderActionDock() {
         $("btn-hustler-cancel").onclick = () => { state.hustlerTarget = null; renderGame(); };
       }
     } else {
-      controls.innerHTML = `<div class="dock-prompt">🃏 Üçkağıtçı gizli bir mermi takası yapıyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">🃏 Üçkağıtçı...</div>`;
     }
     return;
   }
 
   if (g.phase === "CHOOSE_BULLET") {
     if (!me.has_chosen_bullet) {
-      controls.innerHTML = `
-        <div class="dock-prompt">Sağdaki elinden bu tur namluya süreceğin mermi kartına tıkla!</div>
-        <div class="dock-btn-row">
-          <button class="btn btn-crimson" id="btn-pick-bang" ${bangs === 0 ? "disabled" : ""}>💥 BANG! (${bangs})</button>
-          <button class="btn btn-slate" id="btn-pick-click" ${clicks === 0 ? "disabled" : ""}>🔫 CLICK (${clicks})</button>
-        </div>`;
-      $("btn-pick-bang").onclick = () => { window.patiAudio.playClick(); sendAction("choose_bullet", { card_type: "BANG" }); };
-      $("btn-pick-click").onclick = () => { window.patiAudio.playClick(); sendAction("choose_bullet", { card_type: "CLICK" }); };
+      // Physical 3D BANG! & CLICK cards sit right on the emerald felt — zero bottom buttons!
+      controls.innerHTML = "";
     } else {
-      controls.innerHTML = `<div class="dock-prompt">✓ Namluya <strong>${me.chosen_bullet}</strong> sürdün. Diğer kediler bekleniyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">✓ ${me.chosen_bullet} • Bekleniyor...</div>`;
     }
     return;
   }
 
   if (g.phase === "HOLD_UP") {
     if (myPowerId === "kid") {
-      controls.innerHTML = `<div class="dock-prompt">⚡ Çaylak gücün aktif! Diğer herkes hedef seçtikten sonra sıran gelecek...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">⚡ Çaylak • Bekleniyor...</div>`;
     } else if (!me.has_aimed) {
-      controls.innerHTML = `<div class="dock-prompt">🎯 Masadaki kırmızı çerçeveli kedilerden birine tıklayıp silahını doğrult! (Namlu: <strong>${me.chosen_bullet}</strong>)</div>`;
+      controls.innerHTML = `<div class="dock-prompt">🎯 Hedef seç (${me.chosen_bullet})</div>`;
     } else {
       const tgt = getPlayer(me.target_id);
-      controls.innerHTML = `<div class="dock-prompt">🎯 Silahını <strong>${tgt ? escapeHtml(tgt.name) : ""}</strong> yönüne kilitledin. Diğerleri bekleniyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">🎯 ${tgt ? escapeHtml(tgt.name) : ""} • Bekleniyor...</div>`;
     }
     return;
   }
 
   if (g.phase === "KID_AIM") {
     if (myPowerId === "kid") {
-      controls.innerHTML = `<div class="dock-prompt">⚡ Çaylak sırası sende! Herkesin namlusunu görüyorsun — şimdi hedefini seç!</div>`;
+      controls.innerHTML = `<div class="dock-prompt">⚡ Hedef seç</div>`;
     } else {
-      controls.innerHTML = `<div class="dock-prompt">⚡ Çaylak masayı süzüp son nişanı alıyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">⚡ Çaylak...</div>`;
     }
     return;
   }
@@ -1046,15 +1257,15 @@ function renderActionDock() {
     if (myPowerId === "cunning") {
       const opp = me.chosen_bullet === "BANG" ? "CLICK" : "BANG";
       controls.innerHTML = `
-        <div class="dock-prompt">🦊 Kurnaz: Namlundaki <strong>${me.chosen_bullet}</strong> kartını elindeki <strong>${opp}</strong> ile değiştirmek ister misin?</div>
+        <div class="dock-prompt">🦊 ${me.chosen_bullet} → ${opp}?</div>
         <div class="dock-btn-row">
-          <button class="btn btn-gold" id="btn-cunning-yes">🔄 ${opp} ile Değiştir</button>
-          <button class="btn btn-ghost" id="btn-cunning-no">Olduğu Gibi Kalsın</button>
+          <button class="btn btn-gold" id="btn-cunning-yes">🔄 Değiştir</button>
+          <button class="btn btn-ghost" id="btn-cunning-no">Kalsın</button>
         </div>`;
       $("btn-cunning-yes").onclick = () => sendAction("cunning_swap", { swap: true });
       $("btn-cunning-no").onclick = () => sendAction("cunning_swap", { swap: false });
     } else {
-      controls.innerHTML = `<div class="dock-prompt">🦊 Kurnaz mermisini değiştirip değiştirmemeyi düşünüyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">🦊 Kurnaz...</div>`;
     }
     return;
   }
@@ -1063,25 +1274,25 @@ function renderActionDock() {
     if (me.id === g.godfather_id) {
       if (!state.gfSelectedShooter) {
         controls.innerHTML = `
-          <div class="dock-prompt">👑 Başkedi Sensin! Namlusunu değiştirmek istediğin kediyi seç veya pas geç.</div>
+          <div class="dock-prompt">👑 Nişancı seç</div>
           <div class="dock-btn-row">
-            <button class="btn btn-ghost" id="btn-gf-skip">Pas Geç (Değiştirme)</button>
+            <button class="btn btn-ghost" id="btn-gf-skip">Pas</button>
           </div>`;
         $("btn-gf-skip").onclick = () => sendAction("godfather_command", { skip: true });
       } else {
         const sh = getPlayer(state.gfSelectedShooter);
         controls.innerHTML = `
-          <div class="dock-prompt">👑 <strong>${escapeHtml(sh.name)}</strong> silahını kime çevirsin? Masadan yeni hedefi seç!</div>
+          <div class="dock-prompt">👑 ${escapeHtml(sh.name)} → yeni hedef</div>
           <div class="dock-btn-row">
-            <button class="btn btn-ghost btn-sm" id="btn-gf-back">Başka Nişancı Seç</button>
-            <button class="btn btn-ghost btn-sm" id="btn-gf-skip2">Pas Geç</button>
+            <button class="btn btn-ghost btn-sm" id="btn-gf-back">Geri</button>
+            <button class="btn btn-ghost btn-sm" id="btn-gf-skip2">Pas</button>
           </div>`;
         $("btn-gf-back").onclick = () => { state.gfSelectedShooter = null; renderGame(); };
         $("btn-gf-skip2").onclick = () => sendAction("godfather_command", { skip: true });
       }
     } else {
       const gf = getPlayer(g.godfather_id);
-      controls.innerHTML = `<div class="dock-prompt">👑 Başkedi (${gf ? escapeHtml(gf.name) : ""}) bir namluyu yönlendirmeyi düşünüyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">👑 ${gf ? escapeHtml(gf.name) : "Başkedi"}...</div>`;
     }
     return;
   }
@@ -1089,20 +1300,20 @@ function renderActionDock() {
   if (g.phase === "COURAGE") {
     const gunsOnMe = g.players.filter((p) => p.alive && p.target_id === me.id).length;
     if (!me.has_chosen_courage) {
-      const threatMsg =
-        gunsOnMe === 0
-          ? "Sana doğrultulmuş silah YOK! Güvenle ayakta kalabilirsin."
-          : `⚠️ Sana tam <strong>${gunsOnMe} silah</strong> doğrultulmuş!`;
+      const threatHtml =
+        gunsOnMe > 0
+          ? `<div class="dock-prompt">⚠️ ${gunsOnMe}</div>`
+          : "";
       controls.innerHTML = `
-        <div class="dock-prompt">${threatMsg}</div>
+        ${threatHtml}
         <div class="dock-btn-row">
-          <button class="btn btn-emerald btn-lg" id="btn-stay">🦁 Ayakta Kal (Ganimete Ortak Ol)</button>
-          <button class="btn btn-slate btn-lg" id="btn-duck">🐔 Eğil / Çekil (Güvende Kal)</button>
+          <button class="btn btn-emerald btn-sm" id="btn-stay">${tr("btn_stay", "STAY")}</button>
+          <button class="btn btn-slate btn-sm" id="btn-duck">${tr("btn_duck", "DUCK")}</button>
         </div>`;
       $("btn-stay").onclick = () => { window.patiAudio.playTick(); sendAction("choose_courage", { choice: "STAY" }); };
       $("btn-duck").onclick = () => { window.patiAudio.playDuck(); sendAction("choose_courage", { choice: "DUCK" }); };
     } else {
-      controls.innerHTML = `<div class="dock-prompt">Kararın kilitlendi: <strong>${me.courage_choice === "STAY" ? "🦁 Ayakta Kal" : "🐔 Eğil"}</strong>. Diğer kediler bekleniyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">${me.courage_choice === "STAY" ? tr("btn_stay", "STAY") : tr("btn_duck", "DUCK")}</div>`;
     }
     return;
   }
@@ -1111,25 +1322,24 @@ function renderActionDock() {
     if (myPowerId === "smart") {
       const opp = me.chosen_bullet === "BANG" ? "CLICK" : "BANG";
       controls.innerHTML = `
-        <div class="dock-prompt">🧠 Zeki: Hedefin eğildi! Oynadığın <strong>${me.chosen_bullet}</strong> kartını geri alıp yerine <strong>${opp}</strong> atmak ister misin?</div>
+        <div class="dock-prompt">🧠 ${me.chosen_bullet} kurtar?</div>
         <div class="dock-btn-row">
-          <button class="btn btn-gold" id="btn-smart-yes">🧠 ${me.chosen_bullet} Kurtar (${opp} At)</button>
-          <button class="btn btn-ghost" id="btn-smart-no">Hayır, Kalsın</button>
+          <button class="btn btn-gold" id="btn-smart-yes">Kurtar (${opp} at)</button>
+          <button class="btn btn-ghost" id="btn-smart-no">Kalsın</button>
         </div>`;
       $("btn-smart-yes").onclick = () => sendAction("smart_swap", { swap: true });
       $("btn-smart-no").onclick = () => sendAction("smart_swap", { swap: false });
     } else {
-      controls.innerHTML = `<div class="dock-prompt">🧠 Zeki kartını kurtarmayı düşünüyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">🧠 Zeki...</div>`;
     }
     return;
   }
 
   if (g.phase === "SHOOTOUT_REVEAL") {
     controls.innerHTML = `
-      <div class="dock-prompt">💥 Çatışma sonuçlandı! (Otomatik geçecek veya hemen devam et)</div>
       <div class="dock-btn-row">
         <button class="btn btn-gold" id="btn-confirm-shootout" ${me.ready_to_continue ? "disabled" : ""}>
-          ${me.ready_to_continue ? "✓ Hazırsın, diğerleri bekleniyor..." : "💰 Ganimet Paylaşımına Geç"}
+          ${me.ready_to_continue ? "✓ Bekleniyor..." : "Devam →"}
         </button>
       </div>`;
     $("btn-confirm-shootout").onclick = () => sendAction("confirm_shootout");
@@ -1141,19 +1351,19 @@ function renderActionDock() {
       const tgt = getPlayer(g.dictator_pending_for);
       const cats = g.available_loot_categories || [];
       controls.innerHTML = `
-        <div class="dock-prompt">👑 Diktatör (Turda 1 kez): <strong>${tgt ? escapeHtml(tgt.name) : ""}</strong> hangi ganimet türünü ALAMASIN?</div>
+        <div class="dock-prompt">👑 ${tgt ? escapeHtml(tgt.name) : ""} — yasakla</div>
         <div class="dock-btn-row">
           ${cats
-            .map((c) => `<button class="btn btn-crimson btn-sm" data-ban="${c}">${LOOT_CATEGORY_LABELS[c] || c} Yasakla</button>`)
+            .map((c) => `<button class="btn btn-crimson btn-sm" data-ban="${c}">${LOOT_CATEGORY_LABELS[c] || c}</button>`)
             .join("")}
-          <button class="btn btn-ghost btn-sm" id="btn-dict-skip">Pas Geç (Sakla)</button>
+          <button class="btn btn-ghost btn-sm" id="btn-dict-skip">Pas</button>
         </div>`;
       controls.querySelectorAll("[data-ban]").forEach((btn) => {
         btn.onclick = () => sendAction("dictator_ban", { category: btn.dataset.ban });
       });
       $("btn-dict-skip").onclick = () => sendAction("dictator_ban", { skip: true });
     } else {
-      controls.innerHTML = `<div class="dock-prompt">👑 Diktatör ganimet yasağı koyup koymamaya karar veriyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">👑 Diktatör...</div>`;
     }
     return;
   }
@@ -1162,7 +1372,7 @@ function renderActionDock() {
     const isMyTurn = g.current_loot_picker_id === me.id;
     if (!isMyTurn) {
       const picker = getPlayer(g.current_loot_picker_id);
-      controls.innerHTML = `<div class="dock-prompt">💰 <strong>${picker ? escapeHtml(picker.name) : ""}</strong> masadan ganimet seçiyor...</div>`;
+      controls.innerHTML = `<div class="dock-prompt">💰 ${picker ? escapeHtml(picker.name) : ""} seçiyor...</div>`;
       return;
     }
 
@@ -1170,23 +1380,27 @@ function renderActionDock() {
     const canJunk = myPowerId === "junk_dealer" && !g.junk_dealer_used_this_round && g.future_piles_count > 0;
 
     controls.innerHTML = `
-      <div class="dock-prompt">💰 Sıra Sende! Ortadaki masadan bir kart (veya Başkedi Mührü) seç!</div>
-      <div class="dock-btn-row">
-        ${
-          canGreedy
-            ? `<button class="btn ${state.greedyMode ? "btn-gold" : "btn-ghost"} btn-sm" id="btn-toggle-greedy">
-                💰 Açgözlü (2 Kart Al): ${state.greedyMode ? `AÇIK (${state.greedySelectedIds.length}/2)` : "KAPALI"}
-               </button>`
-            : ""
-        }
-        ${
-          canJunk
-            ? `<button class="btn ${state.junkDealerToggle ? "btn-gold" : "btn-ghost"} btn-sm" id="btn-toggle-junk">
-                📦 Hurdacı (Kapalı Desteyle Değiştir): ${state.junkDealerToggle ? "AÇIK" : "KAPALI"}
-               </button>`
-            : ""
-        }
-      </div>`;
+      <div class="dock-prompt">💰 Kart seç</div>
+      ${
+        canGreedy || canJunk
+          ? `<div class="dock-btn-row">
+              ${
+                canGreedy
+                  ? `<button class="btn ${state.greedyMode ? "btn-gold" : "btn-ghost"} btn-sm" id="btn-toggle-greedy">
+                      💰 2 Kart ${state.greedyMode ? `(${state.greedySelectedIds.length}/2)` : ""}
+                     </button>`
+                  : ""
+              }
+              ${
+                canJunk
+                  ? `<button class="btn ${state.junkDealerToggle ? "btn-gold" : "btn-ghost"} btn-sm" id="btn-toggle-junk">
+                      📦 Değiştir ${state.junkDealerToggle ? "✓" : ""}
+                     </button>`
+                  : ""
+              }
+            </div>`
+          : ""
+      }`;
 
     if (canGreedy) {
       $("btn-toggle-greedy").onclick = () => {
@@ -1204,16 +1418,33 @@ function renderActionDock() {
     return;
   }
 
-  controls.innerHTML = `<div class="dock-prompt">Oyun tamamlandı!</div>`;
+  controls.innerHTML = `<div class="dock-prompt">🏆 Oyun bitti</div>`;
 }
 
 function renderLogAndNotices() {
   const g = state.game;
   const logEl = $("game-log");
-  logEl.innerHTML = (g.log || [])
+  const entries = g.log || [];
+  logEl.innerHTML = entries
     .map((item) => `<div class="log-entry ${item.kind}">${escapeHtml(item.text)}</div>`)
     .join("");
   logEl.scrollTop = logEl.scrollHeight;
+
+  // Show live ticker only for high-signal events (power/danger/highlight), not routine info text
+  const ticker = $("live-log-ticker");
+  if (ticker && entries.length > 0) {
+    const latest = entries[entries.length - 1];
+    const showInTicker = latest && ["danger", "power", "highlight"].includes(latest.kind);
+    if (showInTicker && latest.text !== state._lastTickerText) {
+      state._lastTickerText = latest.text;
+      ticker.textContent = latest.text;
+      ticker.className = `live-log-ticker ${latest.kind}`;
+      clearTimeout(state._tickerTimer);
+      state._tickerTimer = setTimeout(() => {
+        ticker.classList.add("hidden");
+      }, 2800);
+    }
+  }
 
   const notices = g.private_notices || [];
   const noticeBox = $("private-notices-box");
@@ -1253,10 +1484,10 @@ function openStashModal() {
 
   body.innerHTML = `
     <div class="rule-box">
-      <div><strong>Nakit Banknotlar:</strong> ${fmtMoney(bd.bills)}</div>
-      <div><strong>Elmaslar (${bd.diamond_count} adet):</strong> ${fmtMoney(bd.diamonds)} <span class="muted small">(En çok elmas bonusu +$60.000 oyun sonunda eklenir)</span></div>
-      <div><strong>Tablolar (${bd.painting_count} adet):</strong> ${fmtMoney(bd.paintings)}</div>
-      <div style="margin-top:6px;font-size:1.05rem;color:var(--gold-bright)"><strong>Şu Anki Tahmini Kasan:</strong> ${fmtMoney(bd.total)}</div>
+      <div><strong>Nakit:</strong> ${fmtMoney(bd.bills)}</div>
+      <div><strong>Elmas (${bd.diamond_count}):</strong> ${fmtMoney(bd.diamonds)}</div>
+      <div><strong>Tablo (${bd.painting_count}):</strong> ${fmtMoney(bd.paintings)}</div>
+      <div style="margin-top:6px;font-size:1.05rem;color:var(--gold-bright)"><strong>Toplam:</strong> ${fmtMoney(bd.total)}</div>
     </div>
     ${cardsHtml}
   `;
@@ -1269,15 +1500,23 @@ function renderGameOverModal() {
   const isHost = me && me.id === g.host_id;
   const rankings = g.final_rankings || [];
   const winner = rankings.find((r) => r.alive);
+  const didIWin = Boolean(winner && me && winner.id === me.id);
+  const matchKey = `${g.code}_pm_${g.round || 8}_${winner ? winner.id : "none"}`;
+  const earnedCoins = window.AsoStudio ? window.AsoStudio.awardMatchCoins(matchKey, didIWin) : 0;
+  const rewardHtml = earnedCoins > 0
+    ? `<div class="gameover-coin-reward"><svg class="paw-coin-svg" width="20" height="20"><use href="#icon-paw-coin" /></svg> +${earnedCoins} Pati Parası Kazandın!</div>`
+    : "";
 
   const banner = winner
     ? `<div style="text-align:center;margin-bottom:14px;">
          ${window.PatiArt.renderCatSVG(winner.avatar_id, "normal", 96)}
          <h3 style="color:var(--gold-bright);font-size:1.5rem;margin-top:6px;">👑 ${escapeHtml(winner.name)} KAZANDI!</h3>
          <div class="pill pill-gold" style="margin-top:6px;font-size:1rem;">Toplam Servet: ${fmtMoney(winner.total)}</div>
+         <div>${rewardHtml}</div>
        </div>`
     : `<div style="text-align:center;margin-bottom:14px;">
          <h3 style="color:#ff8a80;">💀 Hayatta Kalan Olmadı!</h3>
+         <div>${rewardHtml}</div>
        </div>`;
 
   const rows = rankings
@@ -1299,7 +1538,7 @@ function renderGameOverModal() {
     .join("");
 
   const titleEl = $("gameover-title");
-  if (titleEl) titleEl.textContent = "🏆 SOYGUN SONUCU — FİNAL SIRALAMASI";
+  if (titleEl) titleEl.textContent = "🏆 Oyun Sonu";
   $("gameover-body").innerHTML = `
     ${banner}
     <table class="score-table">
@@ -1311,7 +1550,7 @@ function renderGameOverModal() {
       <tbody>${rows}</tbody>
     </table>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;">
-      ${isHost ? `<button class="btn btn-gold btn-lg" id="btn-rematch">🔄 Lobiye Dön (Tekrar Oyna / Oyun Değiştir)</button>` : `<span class="muted">Yeni oyun için oda kurucusu bekleniyor...</span>`}
+      ${isHost ? `<button class="btn btn-gold btn-lg" id="btn-rematch">🔄 Lobiye Dön</button>` : `<span class="muted">Kurucu bekleniyor...</span>`}
     </div>
   `;
 
@@ -1350,13 +1589,19 @@ function escapeHtml(str) {
 
 async function createRoom() {
   const cur = getSelectedHomeGame();
-  const fallbackName = cur && cur.theme === "dogs" ? "Kaptan Aso" : "Don Aso";
-  const name = $("input-name").value.trim() || fallbackName;
+  const fallbackName = cur && cur.theme === "dogs" ? "Kaptan Batu" : "Don Batu";
+  const name = $("input-name").value.trim() || (window.AsoStudio ? window.AsoStudio.account.name : fallbackName);
+  const avatarId =
+    cur && cur.theme === "cats" && window.AsoStudio
+      ? window.AsoStudio.getAvatarIdForFur()
+      : state.selectedHomeAvatar;
+  const cosmetics = window.AsoStudio ? window.AsoStudio.getCosmeticsPayload() : null;
   try {
     const res = await apiPost("/api/rooms", {
       name,
-      avatar_id: state.selectedHomeAvatar,
+      avatar_id: avatarId,
       game_mode: state.selectedHomeGameMode,
+      cosmetics,
     });
     state.roomCode = res.code;
     state.playerId = res.player_id;
@@ -1370,16 +1615,19 @@ async function createRoom() {
 }
 
 async function joinRoom() {
-  const name = $("input-name").value.trim() || "Oyuncu";
+  const name = $("input-name").value.trim() || (window.AsoStudio ? window.AsoStudio.account.name : "Oyuncu");
   const code = $("input-room-code").value.trim().toUpperCase();
   if (!code) {
     showToast("Lütfen 4 harfli oda kodunu gir!", true);
     return;
   }
+  const avatarId = window.AsoStudio ? window.AsoStudio.getAvatarIdForFur() : state.selectedHomeAvatar;
+  const cosmetics = window.AsoStudio ? window.AsoStudio.getCosmeticsPayload() : null;
   try {
     const res = await apiPost(`/api/rooms/${code}/join`, {
       name,
-      avatar_id: state.selectedHomeAvatar,
+      avatar_id: avatarId,
+      cosmetics,
     });
     state.roomCode = res.code;
     state.playerId = res.player_id;
@@ -1405,6 +1653,7 @@ function leaveRoom() {
   state.playerId = null;
   state.game = null;
   state.lastVersion = 0;
+  setHomeStep(1);
   switchView("view-home");
 }
 
@@ -1431,6 +1680,17 @@ async function tryRestoreSession() {
       state.playerId = saved.playerId;
       applyGameState(g);
       connectSSE();
+      // Keep server cosmetics synced when restoring into LOBBY
+      if (g.phase === "LOBBY" && window.AsoStudio) {
+        const localCos = window.AsoStudio.getCosmeticsPayload();
+        const meNow = (g.players || []).find((p) => p.id === saved.playerId);
+        if (meNow && JSON.stringify(meNow.cosmetics || {}) !== JSON.stringify(localCos)) {
+          sendAction("update_profile", {
+            avatar_id: window.AsoStudio.getAvatarIdForFur(),
+            cosmetics: localCos,
+          });
+        }
+      }
     } else {
       clearSession();
     }
@@ -1441,8 +1701,29 @@ async function tryRestoreSession() {
 
 async function init() {
   window.sendAction = sendAction;
+  window.showToast = showToast;
+  if (window.AsoStudio) {
+    window.AsoStudio.wireStudioUI(() => updateHomePlayerSummaries());
+  }
   renderHomeGamePicker();
   renderHomeAvatarPicker();
+
+  const btnHudCoins = $("btn-hud-coins");
+  if (btnHudCoins) {
+    btnHudCoins.onclick = () => {
+      window.patiAudio.playTick();
+      if (window.AsoStudio) window.AsoStudio.openShopTab();
+      setHomeStep(2);
+    };
+  }
+  const btnHudQuickJoin = $("btn-hud-quick-join");
+  if (btnHudQuickJoin) {
+    btnHudQuickJoin.onclick = () => {
+      window.patiAudio.playTick();
+      setHomeStep(3);
+      setTimeout(() => $("input-room-code")?.focus(), 140);
+    };
+  }
 
   // Fetch server info (for Online public URL / LAN invite URL + games catalog)
   const fetchInfo = () =>
@@ -1470,6 +1751,49 @@ async function init() {
       })
       .catch(() => {});
   fetchInfo();
+
+  // Wire Home 3-Step Paw Wizard navigation
+  document.querySelectorAll(".step-pill[data-home-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      window.patiAudio.playTick();
+      setHomeStep(Number(btn.dataset.homeStep));
+    });
+  });
+  const btnStep1Next = $("btn-step1-next");
+  if (btnStep1Next) btnStep1Next.onclick = () => { window.patiAudio.playTick(); setHomeStep(2); };
+  const btnStep2Back = $("btn-step2-back");
+  if (btnStep2Back) btnStep2Back.onclick = () => { window.patiAudio.playTick(); setHomeStep(1); };
+  const btnStep2Next = $("btn-step2-next");
+  if (btnStep2Next) {
+    btnStep2Next.onclick = () => {
+      window.patiAudio.playTick();
+      if (window.AsoStudio && window.AsoStudio.hasUnboughtPreview && window.AsoStudio.hasUnboughtPreview()) {
+        showToast(`"${window.AsoStudio.getPreviewItemName()}" henüz alınmadı — kuşanmak için SATIN AL butonuna bas!`, true);
+      }
+      setHomeStep(3);
+    };
+  }
+  const btnStep3Back = $("btn-step3-back");
+  if (btnStep3Back) btnStep3Back.onclick = () => { window.patiAudio.playTick(); setHomeStep(2); };
+  const btnQuickJoin = $("btn-home-quick-join");
+  if (btnQuickJoin) {
+    btnQuickJoin.onclick = () => {
+      window.patiAudio.playTick();
+      setHomeStep(3);
+      setTimeout(() => $("input-room-code")?.focus(), 140);
+    };
+  }
+  const inputName = $("input-name");
+  if (inputName) {
+    inputName.addEventListener("input", updateHomePlayerSummaries);
+    inputName.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        window.patiAudio.playTick();
+        setHomeStep(3);
+      }
+    });
+  }
+  setHomeStep(1);
 
   // Wire buttons
   $("btn-create-room").onclick = createRoom;
@@ -1507,12 +1831,72 @@ async function init() {
   };
 
   $("btn-my-stash").onclick = openStashModal;
+  const toggleLogBtn = $("btn-toggle-log");
+  const closeLogBtn = $("btn-close-log");
+  const sideDrawer = $("side-drawer");
+  if (toggleLogBtn && sideDrawer) {
+    toggleLogBtn.onclick = () => sideDrawer.classList.toggle("is-open");
+  }
+  if (closeLogBtn && sideDrawer) {
+    closeLogBtn.onclick = () => sideDrawer.classList.remove("is-open");
+  }
   const resetCamBtn = $("btn-reset-cam");
   if (resetCamBtn) {
     resetCamBtn.onclick = () => {
       if (state.scene3d) state.scene3d.resetCamera();
     };
   }
+  const camFpsBtn = $("btn-cam-fps");
+  if (camFpsBtn) {
+    camFpsBtn.onclick = () => {
+      if (state.scene3d) state.scene3d.setCameraMode("fps");
+    };
+  }
+  const camOrbitBtn = $("btn-cam-orbit");
+  if (camOrbitBtn) {
+    camOrbitBtn.onclick = () => {
+      if (state.scene3d) state.scene3d.setCameraMode("orbit");
+    };
+  }
+  // Wire 3D Inspect Exit Button & Keyboard Shortcuts (1-6 for 3D Cat-Paw Hand Gestures!)
+  const exitInspectBtn = $("btn-exit-inspect");
+  if (exitInspectBtn) {
+    exitInspectBtn.onclick = () => {
+      if (state.scene3d && state.scene3d.stopInspect) state.scene3d.stopInspect();
+    };
+  }
+  const triggerGesture = (gestureId) => {
+    if (!state.game || state.game.phase === "LOBBY" || state.game.game_mode === "havpoly") return;
+    if (state.scene3d && state.scene3d.triggerHandGesture) {
+      state.scene3d.triggerHandGesture(gestureId);
+    }
+    window.patiAudio.playTick();
+    sendAction("emote", { gesture: gestureId });
+  };
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (!state.game || state.game.phase === "LOBBY" || state.game.game_mode === "havpoly") return;
+    if (!state.scene3d) return;
+    if (e.key === "v" || e.key === "V") {
+      state.scene3d.toggleCameraMode();
+    } else if (e.key === "r" || e.key === "R") {
+      if (state.scene3d.triggerCylinderRouletteSpin) state.scene3d.triggerCylinderRouletteSpin();
+    } else if (e.key === "Escape") {
+      if (state.scene3d.stopInspect) state.scene3d.stopInspect();
+    } else {
+      const gMap = {
+        "1": "ok", Digit1: "ok", Numpad1: "ok",
+        "2": "middle", Digit2: "middle", Numpad2: "middle",
+        "3": "thumbsup", Digit3: "thumbsup", Numpad3: "thumbsup",
+        "4": "peace", Digit4: "peace", Numpad4: "peace",
+        "5": "horns", Digit5: "horns", Numpad5: "horns",
+        "6": "wave", Digit6: "wave", Numpad6: "wave",
+      };
+      const gest = gMap[e.key] || gMap[e.code];
+      if (gest) triggerGesture(gest);
+    }
+  });
   const toggleMuteAll = () => {
     const muted = window.patiAudio.toggleMute();
     const icon = muted ? "🔇" : "🔊";
@@ -1538,6 +1922,54 @@ async function init() {
   $("btn-open-rules-lobby").onclick = () => openRules();
   $("btn-open-rules-game").onclick = () => openRules("rules-flow");
   if ($("hp-btn-open-rules")) $("hp-btn-open-rules").onclick = () => openRules("rules-havpoly");
+
+  // Main Menu Settings Modal (Language EN/TR, Graphics High/Max FPS, Sound)
+  const syncSettingsModalUI = () => {
+    const lang = window.BatuI18n ? window.BatuI18n.getLang() : "en";
+    const perf = window.BatuI18n ? window.BatuI18n.getPerfMode() : "high";
+    const muted = window.patiAudio && window.patiAudio.muted;
+    document.querySelectorAll("[data-set-lang]").forEach((b) => b.classList.toggle("active", b.dataset.setLang === lang));
+    document.querySelectorAll("[data-set-perf]").forEach((b) => b.classList.toggle("active", b.dataset.setPerf === perf));
+    document.querySelectorAll("[data-set-sound]").forEach((b) => b.classList.toggle("active", b.dataset.setSound === (muted ? "off" : "on")));
+  };
+  if ($("btn-open-settings")) {
+    $("btn-open-settings").onclick = () => {
+      syncSettingsModalUI();
+      $("modal-settings").classList.remove("hidden");
+    };
+  }
+  document.querySelectorAll("[data-set-lang]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (window.BatuI18n) window.BatuI18n.setLang(btn.dataset.setLang);
+      syncSettingsModalUI();
+      if (state.scene3d && state.scene3d.forceRebuildLanguageCards) {
+        state.scene3d.forceRebuildLanguageCards();
+      }
+      if (state.game) {
+        if (state.game.phase === "LOBBY") renderLobby();
+        else renderGame();
+      }
+    });
+  });
+  document.querySelectorAll("[data-set-perf]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (window.BatuI18n) window.BatuI18n.setPerfMode(btn.dataset.setPerf);
+      syncSettingsModalUI();
+      if (state.scene3d && state.scene3d.applyGraphicsQuality) {
+        state.scene3d.applyGraphicsQuality(btn.dataset.setPerf);
+      }
+    });
+  });
+  document.querySelectorAll("[data-set-sound]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const wantMute = btn.dataset.setSound === "off";
+      if (window.patiAudio && Boolean(window.patiAudio.muted) !== wantMute) {
+        toggleMuteAll();
+      }
+      syncSettingsModalUI();
+    });
+  });
+  syncSettingsModalUI();
 
   document.querySelectorAll("[data-close]").forEach((el) => {
     el.addEventListener("click", () => $(el.dataset.close).classList.add("hidden"));

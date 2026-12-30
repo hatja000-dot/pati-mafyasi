@@ -34,6 +34,7 @@ class LobbyPlayer:
     is_bot: bool = False
     bot_personality: str = "balanced"
     connected: bool = True
+    cosmetics: dict[str, Any] | None = None
 
 
 class HubRoom:
@@ -43,6 +44,7 @@ class HubRoom:
         host_name: str,
         host_avatar: str | None = None,
         game_mode: str = DEFAULT_GAME_MODE,
+        host_cosmetics: dict[str, Any] | None = None,
     ) -> None:
         if game_mode not in GAMES_CATALOG:
             game_mode = DEFAULT_GAME_MODE
@@ -65,10 +67,11 @@ class HubRoom:
 
         # Active game engine instance (None while in LOBBY)
         self.active_game: GameRoom | HavPolyGame | None = None
+        self.last_winner_id: str | None = None
         self._last_bot_tick: float = 0.0
 
         # Create host
-        host = self.add_player(host_name, host_avatar)
+        host = self.add_player(host_name, host_avatar, cosmetics=host_cosmetics)
         self.host_id = host.id
 
     @property
@@ -126,7 +129,13 @@ class HubRoom:
     # Lobby Management
     # ------------------------------------------------------------------
 
-    def add_player(self, name: str, avatar_id: str | None = None, is_bot: bool = False) -> LobbyPlayer:
+    def add_player(
+        self,
+        name: str,
+        avatar_id: str | None = None,
+        is_bot: bool = False,
+        cosmetics: dict[str, Any] | None = None,
+    ) -> LobbyPlayer:
         if self.active_game is not None:
             raise ValueError("Oyun çoktan başladı, yeni oyuncu katılamaz.")
         meta = get_game_meta(self.game_mode)
@@ -152,6 +161,7 @@ class HubRoom:
             avatar_id=chosen_avatar,
             is_bot=is_bot,
             bot_personality=random.choice(personalities) if is_bot else "human",
+            cosmetics=cosmetics if isinstance(cosmetics, dict) else None,
         )
         self.players.append(player)
         self.add_log(f"{player.name} lobiye katıldı." + (" (Bot)" if is_bot else ""), "system")
@@ -166,7 +176,18 @@ class HubRoom:
         unused = [a for a in avatars if a["id"] not in used]
         avatar = unused[0] if unused else avatars[len(self.players) % len(avatars)]
         bot_name = f"Bot {avatar['name']}"
-        return self.add_player(bot_name, avatar["id"], is_bot=True)
+        bot_presets = {
+            "don_tekir":      {"fur": "tabby",   "hat": "fedora",  "outfit": "coat",    "weapon": "pistol-crimson",  "acc": ["pipe", "watch"]},
+            "madam_siyam":    {"fur": "siamese", "hat": "beret",   "outfit": "scarf",   "weapon": "pistol-gold",     "acc": ["chain", "earring"]},
+            "kara_pence":     {"fur": "tuxedo",  "hat": "fedora",  "outfit": "leather", "weapon": "pistol-silenced", "acc": ["sunglasses", "pipe", "watch"]},
+            "pamuk_pasa":     {"fur": "van",     "hat": "tophat",  "outfit": "tie",     "weapon": "pistol-chrome",   "acc": ["monocle", "chain"]},
+            "biyikli_sarman": {"fur": "tabby",   "hat": "cowboy",  "outfit": "varsity", "weapon": "pistol-classic",  "acc": ["pipe", "backpack"]},
+            "duman_reis":     {"fur": "british", "hat": "captain", "outfit": "coat",    "weapon": "pistol-silenced", "acc": ["roundglasses", "watch"]},
+            "cizgili_boncuk": {"fur": "tabby",   "hat": "beanie",  "outfit": "scarf",   "weapon": "pistol-laser",    "acc": ["sunglasses", "backpack"]},
+            "gece_golgesi":   {"fur": "tuxedo",  "hat": "crown",   "outfit": "cape",    "weapon": "pistol-gold",     "acc": ["eyepatch", "chain"]},
+        }
+        bot_cosmetics = bot_presets.get(avatar["id"]) if self.game_mode == "pati_mafyasi" else None
+        return self.add_player(bot_name, avatar["id"], is_bot=True, cosmetics=bot_cosmetics)
 
     def remove_player(self, requester_id: str, target_id: str) -> None:
         if self.active_game is not None:
@@ -188,6 +209,7 @@ class HubRoom:
         player_id: str,
         name: str | None = None,
         avatar_id: str | None = None,
+        cosmetics: dict[str, Any] | None = None,
     ) -> None:
         if self.active_game is not None:
             raise ValueError("Oyun başladıktan sonra profil değiştirilemez.")
@@ -205,6 +227,8 @@ class HubRoom:
             clean = name.strip()[:18]
             if clean:
                 p.name = clean
+        if isinstance(cosmetics, dict):
+            p.cosmetics = cosmetics
         self.touch()
 
     def set_game_mode(self, requester_id: str, new_mode: str) -> None:
@@ -291,11 +315,13 @@ class HubRoom:
                     is_bot=p.is_bot,
                     bot_personality=p.bot_personality,
                     connected=p.connected,
+                    cosmetics=p.cosmetics,
                 )
                 for p in self.players
             ]
             pm.host_id = self.host_id
             pm.use_powers = bool(self.settings["pati_mafyasi"].get("use_powers", True))
+            pm.prev_winner_id = self.last_winner_id
             pm.start_game(requester_id)
             self.active_game = pm
         elif self.game_mode == "havpoly":
@@ -326,7 +352,25 @@ class HubRoom:
     def return_to_lobby(self, requester_id: str) -> None:
         if requester_id != self.host_id:
             raise ValueError("Sadece oda kurucusu lobiye dönebilir.")
+        # Preserve previous match winner so they sit on the Royal Throne (Kral Koltuğu) in the next match!
+        if isinstance(self.active_game, GameRoom):
+            if self.active_game.phase == "GAME_OVER" and self.active_game.final_rankings:
+                top = self.active_game.final_rankings[0]
+                if top.get("alive") and top.get("player_id"):
+                    self.last_winner_id = str(top["player_id"])
+        elif isinstance(self.active_game, HavPolyGame):
+            w_id = getattr(self.active_game, "winner_id", None)
+            if w_id:
+                self.last_winner_id = str(w_id)
+
         self.active_game = None
+        if self.last_winner_id:
+            w_player = self.get_player(self.last_winner_id)
+            if w_player:
+                self.add_log(
+                    f"🏆 {w_player.name} bir sonraki oyunda Kral Koltuğu'nda oturacak!",
+                    "highlight",
+                )
         self.add_log("🏠 Lobiye dönüldü. Aynı oyunla devam edebilir veya yeni oyun seçebilirsiniz!", "system")
         self.touch()
 
@@ -347,6 +391,7 @@ class HubRoom:
                 player_id,
                 name=payload.get("name"),
                 avatar_id=payload.get("avatar_id"),
+                cosmetics=payload.get("cosmetics"),
             )
             return
         if action == "set_game_mode":
@@ -420,6 +465,17 @@ class HubRoom:
                 take_godfather=bool(payload.get("take_godfather", False)),
                 use_junk_dealer=bool(payload.get("use_junk_dealer", False)),
             )
+        elif action == "emote":
+            room.set_emote(player_id, str(payload.get("gesture", "")))
+        elif action == "inspect":
+            room.set_inspect(
+                player_id,
+                active=bool(payload.get("active", False)),
+                kind=str(payload.get("kind", "")),
+                sub_type=str(payload.get("sub_type", "")),
+                rx=float(payload.get("rx", 0.0) or 0.0),
+                ry=float(payload.get("ry", 0.0) or 0.0),
+            )
         else:
             raise ValueError(f"Bilinmeyen Pati Mafyası aksiyonu: {action}")
 
@@ -489,6 +545,7 @@ class HubRoom:
             st["games_catalog"] = list_games_public()
             st["version"] = self.version
             st["host_id"] = self.host_id
+            st["prev_winner_id"] = self.last_winner_id
             return st
 
         # LOBBY state
@@ -497,8 +554,10 @@ class HubRoom:
                 "id": p.id,
                 "name": p.name,
                 "avatar_id": p.avatar_id,
+                "cosmetics": p.cosmetics,
                 "is_bot": p.is_bot,
                 "is_host": p.id == self.host_id,
+                "is_king": p.id == self.last_winner_id,
                 "connected": p.connected,
             }
             for p in self.players
@@ -507,6 +566,7 @@ class HubRoom:
         return {
             "platform_name": PLATFORM_NAME,
             "game_mode": self.game_mode,
+            "prev_winner_id": self.last_winner_id,
             "game_meta": {
                 "id": meta["id"],
                 "name": meta["name"],

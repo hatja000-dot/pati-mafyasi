@@ -10,7 +10,7 @@ from typing import Any
 from .constants import CAT_AVATARS, MAX_PLAYERS as PM_MAX, MIN_PLAYERS as PM_MIN
 from .havpoly.constants import DOG_AVATARS, MAX_PLAYERS as HP_MAX, MIN_PLAYERS as HP_MIN
 
-PLATFORM_NAME = "Aso'nun Boardgamesi"
+PLATFORM_NAME = "BATU BOARD"
 DEFAULT_GAME_MODE = "pati_mafyasi"
 
 GAMES_CATALOG: dict[str, dict[str, Any]] = {

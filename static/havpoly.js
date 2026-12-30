@@ -225,7 +225,7 @@
     // Main phase action box
     let phaseBox = "";
     if (game.phase === "GAME_OVER") {
-      phaseBox = `<div class="hp-action-box"><h4>🏆 Oyun Bitti!</h4><p class="muted">Final sıralamasını görmek için pencereye bak.</p></div>`;
+      phaseBox = `<div class="hp-action-box"><h4>🏆 Oyun Bitti</h4></div>`;
     } else if (game.phase === "AUCTION" && game.auction) {
       const auc = game.auction;
       const tile = game.board[auc.tile_index];
@@ -236,20 +236,19 @@
 
       phaseBox = `
         <div class="hp-action-box hp-auction-box">
-          <div class="pill pill-gold">🔨 AÇIK ARTIRMA</div>
-          <h4>${esc(tile.name)} <span class="muted small">(Liste: ${fmtBones(tile.price)})</span></h4>
-          <p class="small">En Yüksek Teklif: <strong>${auc.current_bid > 0 ? fmtBones(auc.current_bid) : "Henüz yok"}</strong> ${
+          <h4>🔨 ${esc(tile.name)}</h4>
+          <p class="small">Teklif: <strong>${auc.current_bid > 0 ? fmtBones(auc.current_bid) : "—"}</strong> ${
         highBidder ? `(${esc(highBidder.name)})` : ""
       }</p>
           ${
             isMyBid
               ? `<div class="hp-btn-row">
-                   <button class="btn btn-gold btn-sm" data-auc-bid="${minBid}" ${me.cash < minBid ? "disabled" : ""}>+${minBid}🦴</button>
+                   <button class="btn btn-gold btn-sm" data-auc-bid="${minBid}" ${me.cash < minBid ? "disabled" : ""}>${minBid}🦴</button>
                    <button class="btn btn-gold btn-sm" data-auc-bid="${minBid + 20}" ${me.cash < minBid + 20 ? "disabled" : ""}>${minBid + 20}🦴</button>
                    <button class="btn btn-gold btn-sm" data-auc-bid="${minBid + 50}" ${me.cash < minBid + 50 ? "disabled" : ""}>${minBid + 50}🦴</button>
                    <button class="btn btn-crimson btn-sm" id="hp-auc-pass">Çekil</button>
                  </div>`
-              : `<p class="muted small">Sıra: <strong>${esc(curBidder?.name || "...")}</strong> teklif düşünüyor...</p>`
+              : `<p class="muted small">${esc(curBidder?.name || "...")}...</p>`
           }
         </div>`;
     } else if (game.phase === "DEBT" && game.debt) {
@@ -257,15 +256,14 @@
       const isDebtor = me && me.id === game.debt.debtor_id;
       phaseBox = `
         <div class="hp-action-box hp-debt-box">
-          <h4>⚠️ BORÇ KRİZİ — ${fmtBones(game.debt.amount)}</h4>
-          <p class="small">${esc(debtor?.name)}, <strong>${esc(game.debt.reason)}</strong> borcunu kapatmalı (Mevcut: ${fmtBones(debtor?.cash || 0)}).</p>
+          <h4>⚠️ Borç: ${fmtBones(game.debt.amount)}</h4>
+          <p class="small">${esc(debtor?.name)} • ${fmtBones(debtor?.cash || 0)}</p>
           ${
             isDebtor
-              ? `<p class="muted small">Tahtadaki kendi mülklerine tıklayıp <strong>Kulübe Sat</strong> veya <strong>İpotekle</strong> — nakitin yetince borç otomatik ödenir.</p>
-                 <div class="hp-btn-row">
-                   <button class="btn btn-crimson btn-sm" id="hp-bankrupt">💀 İflas İlan Et</button>
+              ? `<div class="hp-btn-row">
+                   <button class="btn btn-crimson btn-sm" id="hp-bankrupt">💀 İflas</button>
                  </div>`
-              : `<p class="muted small">${esc(debtor?.name)} borcunu kapatmaya çalışıyor...</p>`
+              : `<p class="muted small">${esc(debtor?.name)}...</p>`
           }
         </div>`;
     } else if (game.phase === "BUY_OR_PASS" && game.pending_buy_tile !== null) {
@@ -275,62 +273,59 @@
         <div class="hp-action-box hp-buy-box">
           <div class="hp-buy-stripe" style="background:${colorHex};"></div>
           <h4>🏷️ ${esc(tile.name)}</h4>
-          <p class="small">Fiyat: <strong>${fmtBones(tile.price)}</strong> • İpotek: ${fmtBones(tile.mortgage)}</p>
+          <p class="small"><strong>${fmtBones(tile.price)}</strong></p>
           ${
             isMyTurn
               ? `<div class="hp-btn-row">
                    <button class="btn btn-emerald" id="hp-btn-buy" ${me.cash < tile.price ? "disabled" : ""}>🏠 Satın Al (${tile.price}🦴)</button>
-                   <button class="btn btn-slate" id="hp-btn-pass">${game.settings.auctions_enabled ? "🔨 Pas Geç (Artırma)" : "⏭️ Pas Geç"}</button>
+                   <button class="btn btn-slate" id="hp-btn-pass">Pas Geç</button>
                  </div>`
-              : `<p class="muted small">${esc(cp?.name)} satın alıp almayacağına karar veriyor...</p>`
+              : `<p class="muted small">${esc(cp?.name)}...</p>`
           }
         </div>`;
     } else if (game.phase === "ROLL_DICE") {
       phaseBox = `
         <div class="hp-action-box">
-          <h4>${cp?.in_jail ? "🔒 Barınak'tan Çıkış" : game.rolled_doubles ? "🎲 ÇİFT ATTIN! Tekrar Zar At" : `🎲 Sıra: ${esc(cp?.name)}`}</h4>
+          <h4>${cp?.in_jail ? "🔒 Barınak" : game.rolled_doubles ? "🎲 Çift! Tekrar" : `🎲 ${esc(cp?.name)}`}</h4>
           ${
             isMyTurn
               ? `<div class="hp-btn-row">
-                   <button class="btn btn-gold btn-lg" id="hp-btn-roll" ${game.pending_trade ? "disabled" : ""}>🎲 Zar At!</button>
+                   <button class="btn btn-gold btn-lg" id="hp-btn-roll" ${game.pending_trade ? "disabled" : ""}>🎲 Zar At</button>
                    ${
                      me.in_jail
-                       ? `<button class="btn btn-emerald btn-sm" id="hp-btn-bail" ${me.cash < 50 || game.pending_trade ? "disabled" : ""}>🔓 50🦴 Kefalet</button>`
+                       ? `<button class="btn btn-emerald btn-sm" id="hp-btn-bail" ${me.cash < 50 || game.pending_trade ? "disabled" : ""}>🔓 50🦴</button>`
                        : ""
                    }
                    ${
                      me.in_jail && me.jail_cards > 0
-                       ? `<button class="btn btn-ghost btn-sm" id="hp-btn-jailcard" ${game.pending_trade ? "disabled" : ""}>🎟️ Belge Kullan</button>`
+                       ? `<button class="btn btn-ghost btn-sm" id="hp-btn-jailcard" ${game.pending_trade ? "disabled" : ""}>🎟️ Belge</button>`
                        : ""
                    }
                  </div>`
-              : `<p class="muted small">${esc(cp?.name)} zar atmak üzere...</p>`
+              : `<p class="muted small">${esc(cp?.name)}...</p>`
           }
         </div>`;
     } else if (game.phase === "END_TURN") {
       phaseBox = `
         <div class="hp-action-box">
-          <h4>✅ Hamle Tamamlandı</h4>
           ${
             isMyTurn
-              ? `<p class="muted small">İstersen mülklerine tıklayıp kulübe/villa dikebilir veya takas önerebilirsin.</p>
-                 <div class="hp-btn-row">
+              ? `<div class="hp-btn-row">
                    <button class="btn btn-gold" id="hp-btn-endturn" ${game.pending_trade ? "disabled" : ""}>⏭️ Turu Bitir</button>
-                   <button class="btn btn-ghost btn-sm" id="hp-btn-open-trade" ${game.pending_trade ? "disabled" : ""}>🤝 Takas Öner</button>
+                   <button class="btn btn-ghost btn-sm" id="hp-btn-open-trade" ${game.pending_trade ? "disabled" : ""}>🤝 Takas</button>
                  </div>`
-              : `<p class="muted small">${esc(cp?.name)} turunu bitiriyor...</p>`
+              : `<p class="muted small">${esc(cp?.name)}...</p>`
           }
         </div>`;
     }
 
     const potBadge =
       game.settings.fast_mode
-        ? `<span class="pill pill-gold">🌳 Park Havuzu: ${fmtBones(game.free_parking_pot)}</span>`
+        ? `<span class="pill pill-gold">🌳 ${fmtBones(game.free_parking_pot)}</span>`
         : "";
 
     return `
       <div class="hp-center-brand">
-        <div class="hp-center-sub">ASO'NUN BOARDGAMESİ</div>
         <div class="hp-center-title">🐶 HAVPOLY</div>
         <div class="hp-center-meta">
           <span class="pill">TUR ${game.turn_number}/${game.max_turns}</span>
@@ -340,12 +335,11 @@
       <div class="hp-dice-stage">
         ${renderDieFace(game.last_dice?.[0] || 1)}
         ${renderDieFace(game.last_dice?.[1] || 1)}
-        <div class="hp-dice-caption">Toplam: <strong>${diceSum}</strong>${isDoubles ? " • ÇİFT!" : ""}</div>
+        <div class="hp-dice-caption"><strong>${diceSum}</strong>${isDoubles ? " • ÇİFT" : ""}</div>
       </div>
       ${cardHtml}
       ${tradeHtml}
       ${phaseBox}
-      <div class="hp-center-hint muted small">💡 Herhangi bir kareye tıklayarak tapu kartını, inşaat ve ipotek seçeneklerini açabilirsin.</div>
     `;
   }
 
@@ -705,20 +699,29 @@
       })
       .join("");
 
-    $("gameover-title").textContent = "🏆 HAVPOLY SONUCU — KÖPEK EMLAK SIRALAMASI";
+    const hpWinner = rankings[0];
+    const didIWin = Boolean(hpWinner && me && hpWinner.id === me.id);
+    const hpMatchKey = `${game.code}_hp_${game.turn_number || 1}_${hpWinner ? hpWinner.id : "none"}`;
+    const earnedCoins = window.AsoStudio ? window.AsoStudio.awardMatchCoins(hpMatchKey, didIWin) : 0;
+    const rewardHtml = earnedCoins > 0
+      ? `<div style="text-align:center;margin-bottom:10px;"><div class="gameover-coin-reward"><svg class="paw-coin-svg" width="20" height="20"><use href="#icon-paw-coin" /></svg> +${earnedCoins} Pati Parası Kazandın!</div></div>`
+      : "";
+
+    $("gameover-title").textContent = "🏆 HavPoly Sonucu";
     $("gameover-body").innerHTML = `
       ${banner}
+      ${rewardHtml}
       <table class="score-table">
         <thead>
-          <tr><th>#</th><th>Köpek</th><th>Nakit</th><th>Mülkler</th><th>Kulübe/Villa</th><th>NET SERVET</th></tr>
+          <tr><th>#</th><th>Köpek</th><th>Nakit</th><th>Mülkler</th><th>Yapı</th><th>NET</th></tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;">
         ${
           isHost
-            ? `<button class="btn btn-gold btn-lg" id="btn-rematch">🔄 Lobiye Dön (Tekrar Oyna / Oyun Değiştir)</button>`
-            : `<span class="muted">Yeni oyun için oda kurucusu bekleniyor...</span>`
+            ? `<button class="btn btn-gold btn-lg" id="btn-rematch">🔄 Lobiye Dön</button>`
+            : `<span class="muted">Kurucu bekleniyor...</span>`
         }
       </div>
     `;
@@ -734,12 +737,12 @@
 
     const cp = game.players.find((p) => p.id === game.current_player_id);
     const phaseMap = {
-      ROLL_DICE: `🎲 ${cp?.name || ""} Zar Atıyor`,
-      BUY_OR_PASS: `🏷️ ${cp?.name || ""} Mülk Kararı Veriyor`,
-      AUCTION: `🔨 Açık Artırma Devam Ediyor!`,
-      DEBT: `⚠️ Borç Çözümleme Aşaması`,
-      END_TURN: `✅ ${cp?.name || ""} Tur Sonu Yönetimi`,
-      GAME_OVER: `🏆 HavPoly Sona Erdi!`,
+      ROLL_DICE: `🎲 ${cp?.name || ""}`,
+      BUY_OR_PASS: `🏷️ ${cp?.name || ""}`,
+      AUCTION: `🔨 Açık Artırma`,
+      DEBT: `⚠️ Borç`,
+      END_TURN: `✅ ${cp?.name || ""}`,
+      GAME_OVER: `🏆 Oyun Bitti`,
     };
     $("hp-phase-banner").textContent = phaseMap[game.phase] || game.phase;
 

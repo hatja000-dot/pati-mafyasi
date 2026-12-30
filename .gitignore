@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
+*.pyo
+build/
+*.spec
 .DS_Store
 Thumbs.db
-cloudflared.exe
-*.log
