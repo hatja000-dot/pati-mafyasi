@@ -33,7 +33,9 @@ IS_FROZEN = bool(getattr(sys, "frozen", False))
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 STATIC_DIR = BASE_DIR / "static"
 ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-PUBLIC_URL_STATE: dict[str, str | None] = {"url": os.environ.get("PUBLIC_URL") or None}
+PUBLIC_URL_STATE: dict[str, str | None] = {
+    "url": os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or None
+}
 APP_WINDOW_STATE: dict[str, Any] = {"proc": None, "shutdown": None, "kiosk": False}
 
 
@@ -187,7 +189,7 @@ async def send_response(
     )
     writer.write(headers.encode("utf-8"))
     await writer.drain()
-    # Stream in 16KB chunks so reverse SSH tunnels on Windows never stall
+    # Stream in 16KB chunks so large assets transfer smoothly over WAN/proxies
     chunk_size = 16384
     for offset in range(0, len(body), chunk_size):
         writer.write(body[offset : offset + chunk_size])
@@ -447,71 +449,6 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             pass
 
 
-def start_online_tunnel(port: int) -> dict[str, Any]:
-    """
-    Starts an instant public HTTPS tunnel via built-in OpenSSH (localhost.run -> *.app.lhr.life)
-    with automatic reconnect if the free tunnel session expires.
-    """
-    cmd = [
-        "ssh",
-        "-T",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "BatchMode=yes",
-        "-o", "UserKnownHostsFile=NUL" if os.name == "nt" else "UserKnownHostsFile=/dev/null",
-        "-o", "ServerAliveInterval=25",
-        "-o", "ServerAliveCountMax=3",
-        "-o", "ExitOnForwardFailure=yes",
-        "-R", f"80:127.0.0.1:{port}",
-        "nokey@localhost.run",
-    ]
-    url_pattern = re.compile(r"https://[a-z0-9-]+\.(?:app\.)?lhr\.life")
-    holder: dict[str, Any] = {"stop": False, "proc": None}
-
-    def _watch_loop() -> None:
-        creationflags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW so no black CMD flashes!
-        while not holder["stop"]:
-            try:
-                proc = subprocess.Popen(
-                    cmd,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    stdin=subprocess.DEVNULL,
-                    text=True,
-                    bufsize=1,
-                    encoding="utf-8",
-                    errors="replace",
-                    creationflags=creationflags,
-                )
-                holder["proc"] = proc
-            except FileNotFoundError:
-                print("[ONLINE] ssh bulunamadı; sadece yerel modda çalışıyor.", file=sys.stderr)
-                return
-
-            found_url = False
-            if proc.stdout:
-                for line in proc.stdout:
-                    if holder["stop"]:
-                        break
-                    if not found_url:
-                        m = url_pattern.search(line)
-                        if m:
-                            found_url = True
-                            PUBLIC_URL_STATE["url"] = m.group(0)
-                            print("=" * 60)
-                            print(f"  ONLINE LİNK (HER YERDEN) : {PUBLIC_URL_STATE['url']}")
-                            print("=" * 60)
-                            sys.stdout.flush()
-            proc.wait()
-            if not holder["stop"]:
-                PUBLIC_URL_STATE["url"] = None
-                print("[ONLINE] Tünel süresi doldu, 3 saniye içinde yenileniyor...", flush=True)
-                time.sleep(3)
-
-    t = threading.Thread(target=_watch_loop, daemon=True)
-    t.start()
-    return holder
-
-
 def pick_available_port(preferred: int = 8765) -> int:
     for candidate in [preferred] + list(range(8765, 8810)):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -642,14 +579,12 @@ def launch_steam_style_window(local_url: str, on_closed_callback: Any | None = N
 async def run_server(
     host: str = "0.0.0.0",
     port: int = 8765,
-    enable_online: bool = False,
     auto_open: bool = False,
 ) -> None:
     loop = asyncio.get_running_loop()
     stop_event = asyncio.Event()
     server = await asyncio.start_server(lambda r, w: handle_client(r, w, port), host, port)
     bot_task = asyncio.create_task(bot_and_timer_loop())
-    tunnel_holder = start_online_tunnel(port) if enable_online else None
     lan_ips = get_lan_ips()
     local_url = f"http://127.0.0.1:{port}"
     print("=" * 62)
@@ -659,8 +594,8 @@ async def run_server(
     print(f"  Local URL   : {local_url}")
     for ip in lan_ips:
         print(f"  Wi-Fi / LAN : http://{ip}:{port}")
-    if enable_online:
-        print("  Online Link : Opening public HTTPS tunnel for friends...")
+    if PUBLIC_URL_STATE["url"]:
+        print(f"  Public URL  : {PUBLIC_URL_STATE['url']}")
     print("=" * 62)
     sys.stdout.flush()
 
@@ -686,10 +621,8 @@ async def run_server(
                 p.cancel()
     finally:
         bot_task.cancel()
-        if tunnel_holder:
-            tunnel_holder["stop"] = True
-            if tunnel_holder.get("proc"):
-                tunnel_holder["proc"].terminate()
+        if stop_event.is_set() and IS_FROZEN:
+            os._exit(0)
 
 
 if __name__ == "__main__":
@@ -711,14 +644,8 @@ if __name__ == "__main__":
 
     pref_port = int(os.environ.get("PORT", "8765"))
     port = pick_available_port(pref_port) if IS_FROZEN else pref_port
-    # Frozen EXE automatically starts online friends tunnel & opens native Steam-style game window (pass --local / --no-open / --browser to override)
-    enable_online = (
-        "--online" in sys.argv
-        or os.environ.get("ONLINE") == "1"
-        or (IS_FROZEN and "--local" not in sys.argv)
-    )
     auto_open = (IS_FROZEN and "--no-open" not in sys.argv) or "--open" in sys.argv
     try:
-        asyncio.run(run_server("0.0.0.0", port, enable_online=enable_online, auto_open=auto_open))
+        asyncio.run(run_server("0.0.0.0", port, auto_open=auto_open))
     except KeyboardInterrupt:
         print("\nServer stopped.")
