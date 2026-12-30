@@ -2007,6 +2007,18 @@ async function init() {
     const fsBtn = $("btn-toggle-fullscreen");
     if (fsBtn) fsBtn.textContent = isFs ? "🗗" : "⛶";
   };
+  const quitGameApp = () => {
+    window.patiAudio.playTick();
+    fetch("/api/quit", { method: "POST" })
+      .catch(() => {})
+      .finally(() => {
+        try { window.close(); } catch (_) {}
+      });
+  };
+  if ($("btn-quit-game")) $("btn-quit-game").onclick = quitGameApp;
+  if ($("btn-settings-quit")) $("btn-settings-quit").onclick = quitGameApp;
+  if ($("btn-game-quit")) $("btn-game-quit").onclick = quitGameApp;
+
   if ($("btn-toggle-fullscreen")) {
     $("btn-toggle-fullscreen").onclick = () => toggleFullscreenMode();
   }

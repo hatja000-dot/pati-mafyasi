@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BATU BOARD</title>
   <link rel="icon" type="image/png" href="/favicon.png" />
@@ -101,6 +102,10 @@
               <span class="aso-player-dot" id="hud-avatar-letter">B</span>
               <span id="hud-player-name">Batu</span>
             </div>
+
+            <button type="button" id="btn-quit-game" class="aso-hud-btn aso-quit-btn" title="Quit Game" style="border-color:rgba(255,92,108,0.42);color:#ff9aa5;">
+              ⏻ <span data-i18n="quit_game_btn">Exit</span>
+            </button>
           </div>
         </header>
 
@@ -383,6 +388,7 @@
               <button id="btn-toggle-mute" class="btn btn-sm btn-hud-icon" title="Sound">🔊</button>
               <button id="btn-toggle-fullscreen" class="btn btn-sm btn-hud-icon" title="Fullscreen (F11)">⛶</button>
               <button id="btn-open-rules-game" class="btn btn-sm btn-hud-icon" title="Rules">?</button>
+              <button id="btn-game-quit" class="btn btn-sm btn-hud-icon" title="Quit Game" style="color:#ff8f9b;">⏻</button>
             </div>
           </header>
 
@@ -632,7 +638,10 @@
             </div>
           </div>
 
-          <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;">
+            <button type="button" id="btn-settings-quit" class="aso-hud-btn" style="border-color:rgba(255,92,108,0.45);color:#ff9aa5;padding:9px 16px;">
+              ⏻ <span data-i18n="quit_game_full">Quit Game</span>
+            </button>
             <button type="button" class="aso-btn-play" style="padding:10px 26px;font-size:15px;" data-close="modal-settings" data-i18n="settings_close">Done</button>
           </div>
         </div>

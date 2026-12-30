@@ -34,6 +34,7 @@ BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 STATIC_DIR = BASE_DIR / "static"
 ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 PUBLIC_URL_STATE: dict[str, str | None] = {"url": os.environ.get("PUBLIC_URL") or None}
+APP_WINDOW_STATE: dict[str, Any] = {"proc": None, "shutdown": None, "kiosk": False}
 
 
 class RoomManager:
@@ -315,8 +316,28 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
                 "lan_ips": get_lan_ips(),
                 "public_url": PUBLIC_URL_STATE["url"],
                 "active_rooms": len(manager.rooms),
+                "native_app": bool(APP_WINDOW_STATE.get("proc") is not None or IS_FROZEN),
+                "kiosk_mode": bool(APP_WINDOW_STATE.get("kiosk")),
             })
             writer.close()
+            return
+
+        if path == "/api/quit" and method == "POST":
+            await send_json(writer, 200, {"ok": True})
+            writer.close()
+            # Cleanly close native desktop game window & shut down EXE server (only when launched as native app!)
+            proc = APP_WINDOW_STATE.get("proc")
+            if proc and proc.poll() is None:
+                try:
+                    proc.terminate()
+                except Exception:
+                    pass
+            shutdown_fn = APP_WINDOW_STATE.get("shutdown")
+            if shutdown_fn:
+                try:
+                    shutdown_fn()
+                except Exception:
+                    pass
             return
 
         if path == "/api/rooms" and method == "POST":
@@ -529,31 +550,68 @@ def get_game_data_dir() -> Path:
     return base
 
 
+def _write_clean_game_profile_prefs(profile_dir: Path) -> None:
+    """Disables browser Translate popups & first-run nags permanently in the dedicated game profile."""
+    try:
+        default_dir = profile_dir / "Default"
+        default_dir.mkdir(parents=True, exist_ok=True)
+        prefs_path = default_dir / "Preferences"
+        prefs: dict[str, Any] = {}
+        if prefs_path.is_file():
+            try:
+                prefs = json.loads(prefs_path.read_text(encoding="utf-8"))
+            except Exception:
+                prefs = {}
+        prefs["translate"] = {"enabled": False}
+        prefs["translate_blocked_languages"] = ["en", "tr"]
+        prefs.setdefault("intl", {})
+        prefs["intl"]["accept_languages"] = "en-US,en,tr"
+        prefs.setdefault("browser", {})
+        prefs["browser"]["check_default_browser"] = False
+        prefs_path.write_text(json.dumps(prefs, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+
+
 def launch_steam_style_window(local_url: str, on_closed_callback: Any | None = None) -> None:
     """
-    Launches BATU BOARD as a standalone native desktop game window (like a Steam game):
-      - Zero browser tabs / address bar / bookmarks / Brave Shields / extensions
-      - Forced Direct3D11 Hardware GPU WebGL acceleration (same speed as Chromium GPU preview!)
+    Launches BATU BOARD as a true standalone Steam-style desktop game window:
+      - Uses native --kiosk borderless fullscreen so ZERO browser chrome, ZERO Translate popup,
+        and ZERO '127.0.0.1 - Press Esc to exit fullscreen' browser banner ever appear!
+      - Forced Direct3D11 Hardware GPU WebGL acceleration
       - Dedicated persistent profile in %LOCALAPPDATA%/BatuBoard/profile (saves Pati Coins & cosmetics)
-      - Auto-exits the server cleanly when the player closes the game window!
+      - Cleanly exits via the in-game Exit button (POST /api/quit) or Alt+F4!
     """
     time.sleep(0.55)
     runtime_exe = find_chromium_app_runtime()
     if runtime_exe and "--browser" not in sys.argv:
         profile_dir = get_game_data_dir() / "profile"
         profile_dir.mkdir(parents=True, exist_ok=True)
+        _write_clean_game_profile_prefs(profile_dir)
         start_windowed = "--windowed" in sys.argv
-        cmd = [
-            runtime_exe,
-            f"--app={local_url}",
+        is_edge = os.path.basename(runtime_exe).lower() == "msedge.exe"
+
+        cmd = [runtime_exe]
+        if start_windowed:
+            cmd.extend([f"--app={local_url}", "--start-maximized"])
+            APP_WINDOW_STATE["kiosk"] = False
+        else:
+            # Pure borderless fullscreen kiosk: ZERO 'Press Esc to exit fullscreen' toast & ZERO browser bars!
+            cmd.extend(["--kiosk", local_url])
+            if is_edge:
+                cmd.append("--edge-kiosk-type=fullscreen")
+            APP_WINDOW_STATE["kiosk"] = True
+
+        cmd.extend([
             f"--user-data-dir={str(profile_dir)}",
-            "--start-maximized" if start_windowed else "--start-fullscreen",
             "--no-first-run",
             "--no-default-browser-check",
+            "--disable-translate",
             "--disable-extensions",
             "--disable-default-apps",
             "--disable-sync",
-            "--disable-features=msEdgeSidebarV2,msUndersideButton,Translate",
+            "--disable-infobars",
+            "--disable-features=msEdgeSidebarV2,msUndersideButton,Translate,TranslateUI",
             "--disable-background-timer-throttling",
             "--disable-renderer-backgrounding",
             "--enable-webgl",
@@ -562,13 +620,14 @@ def launch_steam_style_window(local_url: str, on_closed_callback: Any | None = N
             "--use-angle=d3d11",
             "--enable-gpu-rasterization",
             "--enable-zero-copy",
-        ]
+        ])
         try:
             started = time.time()
             proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            APP_WINDOW_STATE["proc"] = proc
             proc.wait()
-            # Only trigger clean auto-shutdown if the dedicated game window stayed open (not delegated to an already-open profile)
-            if time.time() - started > 2.5 and on_closed_callback:
+            APP_WINDOW_STATE["proc"] = None
+            if time.time() - started > 2.0 and on_closed_callback:
                 on_closed_callback()
             return
         except Exception as exc:
@@ -611,6 +670,7 @@ async def run_server(
                 loop.call_soon_threadsafe(stop_event.set)
             except Exception:
                 pass
+        APP_WINDOW_STATE["shutdown"] = _request_shutdown
         threading.Thread(
             target=launch_steam_style_window,
             args=(local_url, _request_shutdown),

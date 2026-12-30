@@ -97,6 +97,8 @@
       settings_display: "Display Mode",
       settings_fullscreen: "Fullscreen (F11)",
       settings_windowed: "Windowed",
+      quit_game_btn: "Exit",
+      quit_game_full: "Quit Game",
       settings_close: "Done",
 
       // Character & Lobby
@@ -248,6 +250,8 @@
       settings_display: "Ekran Modu",
       settings_fullscreen: "Tam Ekran (F11)",
       settings_windowed: "Pencere",
+      quit_game_btn: "Çıkış",
+      quit_game_full: "Oyundan Çık",
       settings_close: "Tamam",
 
       // Character & Lobby
