@@ -1922,8 +1922,12 @@ async function init() {
       if (state.scene3d && state.scene3d.stopInspect) state.scene3d.stopInspect();
     };
   }
+  let lastGestureAt = 0;
   const triggerGesture = (gestureId) => {
     if (!state.game || state.game.phase === "LOBBY" || state.game.game_mode === "havpoly") return;
+    const now = performance.now();
+    if (now - lastGestureAt < 380) return;
+    lastGestureAt = now;
     if (state.scene3d && state.scene3d.triggerHandGesture) {
       state.scene3d.triggerHandGesture(gestureId);
     }
@@ -1932,6 +1936,7 @@ async function init() {
   };
 
   window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
     if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
     if (!state.game || state.game.phase === "LOBBY" || state.game.game_mode === "havpoly") return;
     if (!state.scene3d) return;
@@ -2012,6 +2017,7 @@ async function init() {
     }
   });
   window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
     if (e.key === "F11") {
       e.preventDefault();
       toggleFullscreenMode();
