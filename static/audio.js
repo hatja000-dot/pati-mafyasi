@@ -15,6 +15,154 @@ class PatiAudio {
     this.reverbGain = null;
     this.noiseBuf = null;
     this.muted = localStorage.getItem("pati_muted") === "1";
+
+    // Royalty-free chill speakeasy lounge background music (non-intrusive default 28% volume)
+    this.bgmEnabled = localStorage.getItem("pati_bgm_enabled") !== "0";
+    const savedVol = parseFloat(localStorage.getItem("pati_bgm_vol"));
+    this.bgmVolume = Number.isFinite(savedVol) ? Math.max(0, Math.min(1, savedVol)) : 0.28;
+    this.bgmAudio = null;
+    this._bgmDuckMul = 1.0;
+    this._bgmFadeMul = 0.0;
+    this._bgmFadeRaf = null;
+    this._bgmDuckTimer = null;
+    this._bgmUnlocked = false;
+    this._bindBgmLifecycle();
+  }
+
+  _bindBgmLifecycle() {
+    if (typeof window === "undefined") return;
+    const unlock = () => {
+      this._bgmUnlocked = true;
+      if (this.bgmEnabled && !this.muted && !document.hidden) {
+        this._startBgm(true);
+      }
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+      window.removeEventListener("touchstart", unlock, true);
+    };
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    window.addEventListener("touchstart", unlock, true);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!this.bgmAudio) return;
+      if (document.hidden) {
+        this._stopBgm(true);
+      } else if (this._bgmUnlocked && this.bgmEnabled && !this.muted) {
+        this._startBgm(true);
+      }
+    });
+  }
+
+  _ensureBgmEl() {
+    if (this.bgmAudio) return this.bgmAudio;
+    const el = new Audio("/assets/bgm_chill_lounge.mp3");
+    el.loop = true;
+    el.preload = "auto";
+    el.volume = 0;
+    this.bgmAudio = el;
+    return el;
+  }
+
+  _applyBgmGain() {
+    if (!this.bgmAudio) return;
+    const target = (this.muted || !this.bgmEnabled) ? 0 : (this.bgmVolume * this._bgmFadeMul * this._bgmDuckMul);
+    this.bgmAudio.volume = Math.max(0, Math.min(1, target));
+  }
+
+  _fadeBgmTo(targetMul, durationMs = 1400, pauseAtZero = false) {
+    if (this._bgmFadeRaf) cancelAnimationFrame(this._bgmFadeRaf);
+    const startMul = this._bgmFadeMul;
+    const t0 = performance.now();
+    const step = (now) => {
+      const u = Math.min(1, (now - t0) / Math.max(40, durationMs));
+      const eased = u * u * (3 - 2 * u);
+      this._bgmFadeMul = startMul + (targetMul - startMul) * eased;
+      this._applyBgmGain();
+      if (u < 1) {
+        this._bgmFadeRaf = requestAnimationFrame(step);
+      } else {
+        this._bgmFadeRaf = null;
+        if (pauseAtZero && targetMul <= 0.001 && this.bgmAudio) {
+          this.bgmAudio.pause();
+        }
+      }
+    };
+    this._bgmFadeRaf = requestAnimationFrame(step);
+  }
+
+  _startBgm(gentleFade = true) {
+    if (this.muted || !this.bgmEnabled) return;
+    const el = this._ensureBgmEl();
+    this._applyBgmGain();
+    const p = el.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        this._fadeBgmTo(1.0, gentleFade ? 1600 : 280, false);
+      }).catch(() => {});
+    } else {
+      this._fadeBgmTo(1.0, gentleFade ? 1600 : 280, false);
+    }
+  }
+
+  _stopBgm(immediate = false) {
+    if (!this.bgmAudio) return;
+    if (immediate) {
+      if (this._bgmFadeRaf) cancelAnimationFrame(this._bgmFadeRaf);
+      this._bgmFadeMul = 0;
+      this._applyBgmGain();
+      this.bgmAudio.pause();
+    } else {
+      this._fadeBgmTo(0.0, 320, true);
+    }
+  }
+
+  /** Gently ducks chill lounge music briefly during loud gunshots so SFX stays crisp */
+  _duckBgm(factor = 0.42, holdMs = 850) {
+    if (!this.bgmAudio || this.bgmAudio.paused) return;
+    this._bgmDuckMul = factor;
+    this._applyBgmGain();
+    if (this._bgmDuckTimer) clearTimeout(this._bgmDuckTimer);
+    this._bgmDuckTimer = setTimeout(() => {
+      const start = this._bgmDuckMul;
+      const t0 = performance.now();
+      const recover = (now) => {
+        const u = Math.min(1, (now - t0) / 700);
+        this._bgmDuckMul = start + (1.0 - start) * u;
+        this._applyBgmGain();
+        if (u < 1) requestAnimationFrame(recover);
+      };
+      requestAnimationFrame(recover);
+    }, holdMs);
+  }
+
+  setBgmEnabled(enabled) {
+    this.bgmEnabled = Boolean(enabled);
+    localStorage.setItem("pati_bgm_enabled", this.bgmEnabled ? "1" : "0");
+    if (this.bgmEnabled && !this.muted) {
+      this._bgmUnlocked = true;
+      this._startBgm(true);
+    } else {
+      this._stopBgm(false);
+    }
+    return this.bgmEnabled;
+  }
+
+  toggleBgm() {
+    return this.setBgmEnabled(!this.bgmEnabled);
+  }
+
+  setBgmVolume(vol) {
+    const v = Math.max(0, Math.min(1, Number(vol)));
+    if (!Number.isFinite(v)) return this.bgmVolume;
+    this.bgmVolume = v;
+    localStorage.setItem("pati_bgm_vol", String(Math.round(v * 100) / 100));
+    this._applyBgmGain();
+    if (v > 0 && this.bgmEnabled && !this.muted && this.bgmAudio && this.bgmAudio.paused) {
+      this._bgmUnlocked = true;
+      this._startBgm(false);
+    }
+    return this.bgmVolume;
   }
 
   ensureCtx() {
@@ -124,6 +272,12 @@ class PatiAudio {
   toggleMute() {
     this.muted = !this.muted;
     localStorage.setItem("pati_muted", this.muted ? "1" : "0");
+    if (this.muted) {
+      this._stopBgm(false);
+    } else if (this.bgmEnabled) {
+      this._bgmUnlocked = true;
+      this._startBgm(true);
+    }
     return this.muted;
   }
 
@@ -173,6 +327,7 @@ class PatiAudio {
   playBang(weaponId = "pistol-classic") {
     const ctx = this.ensureCtx();
     if (!ctx) return;
+    this._duckBgm(0.40, 880);
     const now = ctx.currentTime;
     const w = weaponId || "pistol-classic";
 

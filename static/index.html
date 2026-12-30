@@ -385,6 +385,7 @@
             <div class="hud-right">
               <button id="btn-my-stash" class="btn btn-sm btn-hud-pill" title="Stash">💼 <span id="hud-stash-count">0</span></button>
               <button id="btn-toggle-log" class="btn btn-sm btn-hud-icon" title="Log">📜</button>
+              <button id="btn-toggle-bgm" class="btn btn-sm btn-hud-icon" title="Music / Müzik">🎵</button>
               <button id="btn-toggle-mute" class="btn btn-sm btn-hud-icon" title="Sound">🔊</button>
               <button id="btn-toggle-fullscreen" class="btn btn-sm btn-hud-icon" title="Fullscreen (F11)">⛶</button>
               <button id="btn-open-rules-game" class="btn btn-sm btn-hud-icon" title="Rules">?</button>
@@ -461,6 +462,7 @@
         <div class="hud-right">
           <button id="hp-btn-trade-top" class="btn btn-sm btn-ghost">🤝 Takas</button>
           <button id="hp-btn-return-lobby" class="btn btn-sm btn-danger-outline hidden">🏠 Lobi</button>
+          <button id="hp-btn-toggle-bgm" class="btn btn-sm btn-ghost" title="Müzik">🎵</button>
           <button id="hp-btn-toggle-mute" class="btn btn-sm btn-ghost" title="Ses">🔊</button>
           <button id="hp-btn-open-rules" class="btn btn-sm btn-ghost" title="Kurallar">❓</button>
         </div>
@@ -627,6 +629,22 @@
             <div class="setting-seg" role="group">
               <button type="button" class="setting-seg-btn active" data-set-sound="on">🔊 ON</button>
               <button type="button" class="setting-seg-btn" data-set-sound="off">🔇 OFF</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="settings_music">Lounge Music</div>
+            <div class="setting-seg" role="group">
+              <button type="button" class="setting-seg-btn active" data-set-bgm="on">🎵 ON</button>
+              <button type="button" class="setting-seg-btn" data-set-bgm="off">🔇 OFF</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="settings_music_vol">Music Volume</div>
+            <div style="display:flex;align-items:center;gap:10px;min-width:190px;">
+              <input id="setting-bgm-vol" type="range" min="0" max="100" step="1" value="28" style="flex:1;accent-color:#f5c63c;cursor:pointer;" />
+              <span id="setting-bgm-vol-val" style="min-width:38px;text-align:right;font-size:13px;font-weight:700;color:#ffe394;">28%</span>
             </div>
           </div>
 

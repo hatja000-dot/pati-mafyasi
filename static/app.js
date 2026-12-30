@@ -1959,14 +1959,37 @@ async function init() {
       if (gest) triggerGesture(gest);
     }
   });
+  const syncBgmHudIcons = () => {
+    const on = Boolean(window.patiAudio && window.patiAudio.bgmEnabled && !window.patiAudio.muted);
+    const label = on ? "🎵" : "🎵";
+    const op = on ? "1" : "0.42";
+    if ($("btn-toggle-bgm")) {
+      $("btn-toggle-bgm").textContent = label;
+      $("btn-toggle-bgm").style.opacity = op;
+    }
+    if ($("hp-btn-toggle-bgm")) {
+      $("hp-btn-toggle-bgm").textContent = label;
+      $("hp-btn-toggle-bgm").style.opacity = op;
+    }
+  };
   const toggleMuteAll = () => {
     const muted = window.patiAudio.toggleMute();
     const icon = muted ? "🔇" : "🔊";
     $("btn-toggle-mute").textContent = icon;
     if ($("hp-btn-toggle-mute")) $("hp-btn-toggle-mute").textContent = icon;
+    syncBgmHudIcons();
+  };
+  const toggleBgmOnly = () => {
+    if (!window.patiAudio) return;
+    window.patiAudio.toggleBgm();
+    syncBgmHudIcons();
+    syncSettingsModalUI();
   };
   $("btn-toggle-mute").onclick = toggleMuteAll;
   if ($("hp-btn-toggle-mute")) $("hp-btn-toggle-mute").onclick = toggleMuteAll;
+  if ($("btn-toggle-bgm")) $("btn-toggle-bgm").onclick = toggleBgmOnly;
+  if ($("hp-btn-toggle-bgm")) $("hp-btn-toggle-bgm").onclick = toggleBgmOnly;
+  syncBgmHudIcons();
 
   // Rulebook modals & tabs
   const openRules = (defaultTabId = null) => {
@@ -1999,11 +2022,17 @@ async function init() {
     const lang = window.BatuI18n ? window.BatuI18n.getLang() : "en";
     const perf = window.BatuI18n ? window.BatuI18n.getPerfMode() : "high";
     const muted = window.patiAudio && window.patiAudio.muted;
+    const bgmOn = window.patiAudio ? window.patiAudio.bgmEnabled : true;
+    const bgmVolPct = Math.round(((window.patiAudio && typeof window.patiAudio.bgmVolume === "number") ? window.patiAudio.bgmVolume : 0.28) * 100);
     const isFs = Boolean(document.fullscreenElement);
     document.querySelectorAll("[data-set-lang]").forEach((b) => b.classList.toggle("active", b.dataset.setLang === lang));
     document.querySelectorAll("[data-set-perf]").forEach((b) => b.classList.toggle("active", b.dataset.setPerf === perf));
     document.querySelectorAll("[data-set-sound]").forEach((b) => b.classList.toggle("active", b.dataset.setSound === (muted ? "off" : "on")));
+    document.querySelectorAll("[data-set-bgm]").forEach((b) => b.classList.toggle("active", b.dataset.setBgm === (bgmOn ? "on" : "off")));
+    if ($("setting-bgm-vol")) $("setting-bgm-vol").value = String(bgmVolPct);
+    if ($("setting-bgm-vol-val")) $("setting-bgm-vol-val").textContent = `${bgmVolPct}%`;
     document.querySelectorAll("[data-set-display]").forEach((b) => b.classList.toggle("active", b.dataset.setDisplay === (isFs ? "fullscreen" : "windowed")));
+    syncBgmHudIcons();
     const fsBtn = $("btn-toggle-fullscreen");
     if (fsBtn) fsBtn.textContent = isFs ? "🗗" : "⛶";
   };
@@ -2080,6 +2109,20 @@ async function init() {
       syncSettingsModalUI();
     });
   });
+  document.querySelectorAll("[data-set-bgm]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const wantOn = btn.dataset.setBgm === "on";
+      if (window.patiAudio) window.patiAudio.setBgmEnabled(wantOn);
+      syncSettingsModalUI();
+    });
+  });
+  if ($("setting-bgm-vol")) {
+    $("setting-bgm-vol").addEventListener("input", (e) => {
+      const pct = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+      if ($("setting-bgm-vol-val")) $("setting-bgm-vol-val").textContent = `${pct}%`;
+      if (window.patiAudio) window.patiAudio.setBgmVolume(pct / 100);
+    });
+  }
   syncSettingsModalUI();
 
   document.querySelectorAll("[data-close]").forEach((el) => {
