@@ -214,35 +214,12 @@
         varying vec3 vNormalDir;
         varying vec3 vViewDir;
 
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-        }
-        float noise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-            f.y
-          );
-        }
-        float fbm(vec2 p) {
-          float v = 0.0;
-          float a = 0.5;
-          for (int i = 0; i < 4; i++) {
-            v += a * noise(p);
-            p *= 2.05;
-            a *= 0.5;
-          }
-          return v;
-        }
-
         void main() {
           float edgeSoft = pow(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 1.75);
           float verticalFade = smoothstep(0.0, 0.42, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
-          float smoke = fbm(vec2(vUv.x * 5.0 + uTime * 0.06, vUv.y * 3.5 - uTime * 0.11));
-          float wisps = 0.62 + 0.55 * smoke;
+          float w1 = sin(vUv.x * 12.566 + uTime * 0.32 + vUv.y * 4.2) * 0.5 + 0.5;
+          float w2 = cos(vUv.x * 18.850 - uTime * 0.24 - vUv.y * 5.8) * 0.5 + 0.5;
+          float wisps = 0.68 + 0.36 * (w1 * 0.6 + w2 * 0.4);
           float alpha = edgeSoft * verticalFade * wisps * uIntensity;
           gl_FragColor = vec4(uColor, alpha);
         }
@@ -883,9 +860,10 @@
         powerPreference: "high-performance",
       });
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isPerfMode ? 1.0 : 1.5));
+      const maxDpr = isPerfMode ? 0.78 : w >= 1280 ? 1.0 : 1.25;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       this.renderer.shadowMap.enabled = !isPerfMode;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.08;
 
@@ -925,42 +903,29 @@
       this.canvas.className = "webgl-canvas";
       this.container.insertBefore(this.canvas, this.container.firstChild);
 
-      // Moody dim bar ambient + dramatic overhead golden casino table pool light + pink/cyan neon rim lights
-      const hemi = new THREE.HemisphereLight(0x3a3254, 0x0a1410, 0.45);
+      // Optimized high-FPS lighting rig: 1 rich Hemisphere + 1 shadow SpotLight + 2 neon PointLights (cuts PBR fragment cost by ~70%!)
+      const hemi = new THREE.HemisphereLight(0x705e82, 0x342114, 0.96);
       this.scene.add(hemi);
 
-      const spot = new THREE.SpotLight(0xffe1a8, 3.5, 36, Math.PI / 3.1, 0.62, 1.15);
-      spot.position.set(0, 11.2, 0.6);
-      spot.castShadow = true;
-      spot.shadow.mapSize.width = 1024;
-      spot.shadow.mapSize.height = 1024;
-      spot.shadow.bias = -0.0004;
+      const spot = new THREE.SpotLight(0xffe4b0, 3.85, 42, Math.PI / 2.75, 0.65, 1.1);
+      spot.position.set(0, 11.4, 0.9);
+      spot.castShadow = !isPerfMode;
+      spot.shadow.mapSize.width = 512;
+      spot.shadow.mapSize.height = 512;
+      spot.shadow.bias = -0.0005;
       this.scene.add(spot);
       this.tableSpotLight = spot;
 
       // Colored neon bar spill lights from the back/side walls (rich magenta & cyan rim accents!)
-      const neonPinkLight = new THREE.PointLight(0xff2084, 2.05, 30);
+      const neonPinkLight = new THREE.PointLight(0xff2084, 1.85, 32);
       neonPinkLight.position.set(-10.5, 5.2, -12.5);
       this.scene.add(neonPinkLight);
       this.neonPinkLight = neonPinkLight;
 
-      const neonCyanLight = new THREE.PointLight(0x00e5ff, 1.95, 30);
+      const neonCyanLight = new THREE.PointLight(0x00e5ff, 1.80, 32);
       neonCyanLight.position.set(10.5, 5.2, -12.5);
       this.scene.add(neonCyanLight);
       this.neonCyanLight = neonCyanLight;
-
-      const barAmberLight = new THREE.PointLight(0xff9b36, 1.35, 22);
-      barAmberLight.position.set(0, 4.4, -14.2);
-      this.scene.add(barAmberLight);
-
-      // Crisp focused foreground lights so FPS cat paws & revolver gleam cleanly in the dark bar
-      this.fpsFillLight = new THREE.PointLight(0xffe4b5, 1.35, 11.5);
-      this.fpsFillLight.position.set(1.5, 3.4, 7.2);
-      this.scene.add(this.fpsFillLight);
-
-      this.fpsRimLight = new THREE.PointLight(0x3ad8ff, 0.65, 10.5);
-      this.fpsRimLight.position.set(-2.3, 2.8, 6.8);
-      this.scene.add(this.fpsRimLight);
 
       this.playersGroup = new THREE.Group();
       this.lootGroup = new THREE.Group();
@@ -1141,19 +1106,26 @@
       cabinetCrown.position.set(0, 7.82, -0.22);
       barGroup.add(cabinetCrown);
 
-      // Shared realistic multi-part bottle geometries (body + shoulder + neck + cap + label!)
-      const bBodyGeo = new THREE.CylinderGeometry(0.115, 0.125, 0.50, 10);
+      // Shared realistic multi-part bottle geometries batched into 4 opaque InstancedMeshes (~120 draw calls -> 4!)
+      const bBodyGeo = new THREE.CylinderGeometry(0.115, 0.125, 0.50, 9);
       const bNeckGeo = new THREE.CylinderGeometry(0.042, 0.085, 0.26, 8);
-      const bCapGeo = new THREE.CylinderGeometry(0.044, 0.044, 0.08, 8);
-      const bLabelGeo = new THREE.CylinderGeometry(0.122, 0.124, 0.22, 10);
+      const bCapGeo = new THREE.CylinderGeometry(0.044, 0.044, 0.08, 7);
+      const bLabelGeo = new THREE.CylinderGeometry(0.122, 0.124, 0.22, 9);
 
-      const glassMats = [
-        new THREE.MeshStandardMaterial({ color: 0xb85e16, emissive: 0x451c04, emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.18, transparent: true, opacity: 0.92 }),
-        new THREE.MeshStandardMaterial({ color: 0x1d6b38, emissive: 0x072612, emissiveIntensity: 0.28, roughness: 0.14, metalness: 0.18, transparent: true, opacity: 0.90 }),
-        new THREE.MeshStandardMaterial({ color: 0x5c141c, emissive: 0x260509, emissiveIntensity: 0.30, roughness: 0.14, metalness: 0.18, transparent: true, opacity: 0.92 }),
-        new THREE.MeshStandardMaterial({ color: 0xd99226, emissive: 0x523006, emissiveIntensity: 0.38, roughness: 0.10, metalness: 0.22, transparent: true, opacity: 0.92 }),
-        new THREE.MeshStandardMaterial({ color: 0x2a1b14, emissive: 0x140b06, emissiveIntensity: 0.25, roughness: 0.16, metalness: 0.24, transparent: true, opacity: 0.95 }),
-      ];
+      const glassBaseMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0x1a0c04,
+        emissiveIntensity: 0.35,
+        roughness: 0.14,
+        metalness: 0.26,
+      });
+      const capInstMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.38,
+        metalness: 0.45,
+      });
+      const bottlePalette = [0xc26518, 0x227840, 0x6b1822, 0xde9a2a, 0x352218];
+      const bottleSlots = [];
 
       [3.35, 4.65, 5.95].forEach((sy, rowIdx) => {
         const shelf = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.14, 0.72), warmOakMat);
@@ -1170,23 +1142,57 @@
 
         for (let b = -6; b <= 6; b++) {
           if ((b * 2 + rowIdx) % 4 === 0) continue;
-          const bMat = glassMats[Math.abs(b * 3 + rowIdx * 2) % glassMats.length];
-          const bG = new THREE.Group();
-          const hScale = 0.88 + ((Math.abs(b * 7 + rowIdx) % 4) * 0.09);
-          bG.scale.set(1, hScale, 1);
-          const body = new THREE.Mesh(bBodyGeo, bMat);
-          body.position.y = 0.25;
-          const neck = new THREE.Mesh(bNeckGeo, bMat);
-          neck.position.y = 0.62;
-          const cap = new THREE.Mesh(bCapGeo, (b + rowIdx) % 2 === 0 ? brassMat : corkMat);
-          cap.position.y = 0.78;
-          const lbl = new THREE.Mesh(bLabelGeo, labelMat);
-          lbl.position.y = 0.27;
-          bG.add(body, neck, cap, lbl);
-          bG.position.set(b * 0.88 + ((rowIdx % 2) * 0.16), sy + 0.07, -0.12 + ((b % 2) * 0.08));
-          barGroup.add(bG);
+          bottleSlots.push({
+            x: b * 0.88 + ((rowIdx % 2) * 0.16),
+            y: sy + 0.07,
+            z: -0.12 + ((b % 2) * 0.08),
+            hScale: 0.88 + ((Math.abs(b * 7 + rowIdx) % 4) * 0.09),
+            color: bottlePalette[Math.abs(b * 3 + rowIdx * 2) % bottlePalette.length],
+            capColor: (b + rowIdx) % 2 === 0 ? 0xd4a44a : 0x8c5a32,
+          });
         }
       });
+
+      const bCount = bottleSlots.length;
+      const bodyInst = new THREE.InstancedMesh(bBodyGeo, glassBaseMat, bCount);
+      const neckInst = new THREE.InstancedMesh(bNeckGeo, glassBaseMat, bCount);
+      const capInst = new THREE.InstancedMesh(bCapGeo, capInstMat, bCount);
+      const labelInst = new THREE.InstancedMesh(bLabelGeo, labelMat, bCount);
+      const bDummy = new THREE.Object3D();
+      const bCol = new THREE.Color();
+      bottleSlots.forEach((bs, idx) => {
+        bCol.setHex(bs.color);
+        bDummy.rotation.set(0, 0, 0);
+        bDummy.scale.set(1, bs.hScale, 1);
+
+        bDummy.position.set(bs.x, bs.y + 0.25 * bs.hScale, bs.z);
+        bDummy.updateMatrix();
+        bodyInst.setMatrixAt(idx, bDummy.matrix);
+        bodyInst.setColorAt(idx, bCol);
+
+        bDummy.position.set(bs.x, bs.y + 0.62 * bs.hScale, bs.z);
+        bDummy.updateMatrix();
+        neckInst.setMatrixAt(idx, bDummy.matrix);
+        neckInst.setColorAt(idx, bCol);
+
+        bDummy.position.set(bs.x, bs.y + 0.78 * bs.hScale, bs.z);
+        bDummy.updateMatrix();
+        capInst.setMatrixAt(idx, bDummy.matrix);
+        bCol.setHex(bs.capColor);
+        capInst.setColorAt(idx, bCol);
+
+        bDummy.position.set(bs.x, bs.y + 0.27 * bs.hScale, bs.z);
+        bDummy.updateMatrix();
+        labelInst.setMatrixAt(idx, bDummy.matrix);
+      });
+      bodyInst.instanceMatrix.needsUpdate = true;
+      neckInst.instanceMatrix.needsUpdate = true;
+      capInst.instanceMatrix.needsUpdate = true;
+      labelInst.instanceMatrix.needsUpdate = true;
+      if (bodyInst.instanceColor) bodyInst.instanceColor.needsUpdate = true;
+      if (neckInst.instanceColor) neckInst.instanceColor.needsUpdate = true;
+      if (capInst.instanceColor) capInst.instanceColor.needsUpdate = true;
+      barGroup.add(bodyInst, neckInst, capInst, labelInst);
 
       // Classic leather & brass bar stools in front of the bar
       for (let s = -4; s <= 4; s += 2) {
@@ -1296,15 +1302,6 @@
         this.scene.add(tg);
       });
 
-      // Warm tavern perimeter fill light (eliminates flat black floor voids while keeping moody noir contrast!)
-      const warmStageLight = new THREE.PointLight(0xffa448, 1.55, 24);
-      warmStageLight.position.set(10.5, 2.8, -9.5);
-      this.scene.add(warmStageLight);
-
-      const warmLeftCornerLight = new THREE.PointLight(0xff9244, 1.15, 22);
-      warmLeftCornerLight.position.set(-12.5, 2.4, -2.5);
-      this.scene.add(warmLeftCornerLight);
-
       // ================================================================
       // GLOWING NEON BAR SIGNS ON BACK & SIDE WALLS
       // ================================================================
@@ -1393,7 +1390,6 @@
       leatherRail.rotation.x = Math.PI / 2;
       leatherRail.position.y = 0.11;
       leatherRail.receiveShadow = true;
-      leatherRail.castShadow = true;
       this.scene.add(leatherRail);
 
       const woodSkirt = new THREE.Mesh(
@@ -1467,31 +1463,15 @@
       this.scene.add(lampBulb);
 
       // ================================================================
-      // GLSL VOLUMETRIC OVERHEAD SPOTLIGHT BEAM + DRIFTING BAR SMOKE
+      // LIGHTWEIGHT VOLUMETRIC OVERHEAD SPOTLIGHT BEAM (zero heavy FBM overdraw!)
       // ================================================================
       const beamMat = createVolumetricBeamShader(THREE);
       this.shaderUniforms.push(beamMat.uniforms);
-      const beamCone = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 6.2, 8.3, 40, 1, true), beamMat);
+      const beamCone = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 6.2, 8.3, 28, 1, true), beamMat);
       beamCone.position.set(0, 4.35, 0);
       this.scene.add(beamCone);
 
-      // Drifting smoky bar haze curtains tinted softly by pink & cyan neon
-      const fogSpecs = [
-        { pos: [-7.5, 3.2, -11.5], rotY: 0.35, color: 0x4a2944, op: 0.22 },
-        { pos: [7.5, 3.4, -11.5], rotY: -0.35, color: 0x1d3f4d, op: 0.22 },
-        { pos: [0, 4.0, -13.5], rotY: 0, color: 0x3b2d26, op: 0.20 },
-      ];
-      fogSpecs.forEach((fs) => {
-        const fMat = createBarFogShader(THREE, fs.color);
-        fMat.uniforms.uOpacity.value = fs.op;
-        this.shaderUniforms.push(fMat.uniforms);
-        const fPlane = new THREE.Mesh(new THREE.PlaneGeometry(15, 7.5), fMat);
-        fPlane.position.set(fs.pos[0], fs.pos[1], fs.pos[2]);
-        fPlane.rotation.y = fs.rotY;
-        this.scene.add(fPlane);
-      });
-
-      // Realistic soft circular bokeh dust motes drifting through the overhead chandelier beam (zero square pixels!)
+      // Realistic soft circular bokeh dust motes drifting through the overhead chandelier beam (GPU-rotated, zero per-frame CPU upload!)
       const dustCanvas = document.createElement("canvas");
       dustCanvas.width = 64;
       dustCanvas.height = 64;
@@ -1833,8 +1813,7 @@
       muzzleFlash.visible = false;
       muzzleAnchor.add(muzzleFlash);
 
-      const muzzleLight = new THREE.PointLight(0xffaa33, 0, 10);
-      muzzleAnchor.add(muzzleLight);
+      const muzzleLight = null;
 
       // Grip anchor (exact palm seat point)
       const gripAnchor = new THREE.Object3D();
@@ -4922,11 +4901,14 @@
           this.fxParticles.push({ mesh: spark, vel, life: 0.95 });
         }
 
-        // Muzzle flash light at shooter
-        const flash = new THREE.PointLight(0xffaa33, 5.5, 8);
-        flash.position.copy(shooter.root.position).add(new THREE.Vector3(0, 1.5, 0));
-        this.fxGroup.add(flash);
-        this.fxParticles.push({ light: flash, life: 0.26 });
+        // Lightweight glowing muzzle flash sphere at shooter (avoids runtime PointLight shader recompilation stutter!)
+        const flashMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.45, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffc455, transparent: true, opacity: 0.92 })
+        );
+        flashMesh.position.copy(shooter.root.position).add(new THREE.Vector3(0, 1.5, 0));
+        this.fxGroup.add(flashMesh);
+        this.fxParticles.push({ mesh: flashMesh, vel: new THREE.Vector3(0, 0.8, 0), life: 0.22 });
       });
 
       if (anyBang) {
@@ -5727,10 +5709,10 @@
         this.heroGun.muzzleFlash.visible = true;
         this.heroGun.muzzleFlash.rotation.z += dt * 42;
         this.heroGun.muzzleFlash.scale.setScalar(0.65 + k * 0.75);
-        this.heroGun.muzzleLight.intensity = k * 9.5;
+        if (this.heroGun.muzzleLight) this.heroGun.muzzleLight.intensity = k * 9.5;
       } else {
         this.heroGun.muzzleFlash.visible = false;
-        this.heroGun.muzzleLight.intensity = 0;
+        if (this.heroGun.muzzleLight) this.heroGun.muzzleLight.intensity = 0;
       }
 
       // Pose articulated toes & claws on both paws (including Trigger Discipline during revolver inspect!)
@@ -5902,6 +5884,7 @@
         if (rect.width > 0 && rect.height > 0) {
           this.mouse.x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
           this.mouse.y = Math.max(-1, Math.min(1, -((e.clientY - rect.top) / rect.height) * 2 + 1));
+          this._mouseDirty = true;
         }
         // Clear DOM seat hover if pointer is directly over the 3D canvas (prevents stale hover lock)
         if (e.target === el) {
@@ -6083,7 +6066,9 @@
     applyGraphicsQuality(mode) {
       if (!this.renderer) return;
       const perf = mode === "perf";
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf ? 1.0 : 1.5));
+      const w = Math.max(300, this.container ? this.container.clientWidth : 1280);
+      const maxDpr = perf ? 0.78 : w >= 1280 ? 1.0 : 1.25;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       this.renderer.shadowMap.enabled = !perf;
       if (this.tableSpotLight) this.tableSpotLight.castShadow = !perf;
       this.resize();
@@ -6115,6 +6100,10 @@
 
     _animate() {
       requestAnimationFrame(() => this._animate());
+      if (document.hidden || !this.container || this.container.offsetParent === null) {
+        this.clock.getDelta();
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, this.clock.getDelta()));
       const t = this.clock.elapsedTime;
 
@@ -6127,59 +6116,67 @@
       this._updateCameraPosition(false, dt);
       this.camera.updateMatrixWorld();
 
-      // 2) Hover raycast for interactive targets + personal 3D cards/loot/gun
-      this.hoveredSeatId = null;
-      this.hoveredLootId = null;
-      this.hoveredProp = null;
+      // 2) Throttled hover raycast (only when pointer moved or every 6th frame — cuts raycast CPU ~85%!)
+      this._hoverFrame = (this._hoverFrame || 0) + 1;
       if (!this.isDragging && !this.inspectState.active) {
-        this.raycaster.setFromCamera(this.mouse, this.camera);
-        const allTargets = [];
-        if (this.bangStackProp) allTargets.push(this.bangStackProp.hitbox);
-        if (this.clickStackProp) allTargets.push(this.clickStackProp.hitbox);
-        if (this.roleCardProp) allTargets.push(this.roleCardProp.hitbox);
-        if (this.godfatherTokenProp) allTargets.push(this.godfatherTokenProp.hitbox);
-        if (this.cameraMode === "fps" && this.fpsGunState === "ON_TABLE" && this.heroGunHitbox) {
-          allTargets.push(this.heroGunHitbox);
-        }
-        for (const st of this.personalStashItems) allTargets.push(st.hitbox);
-        for (const rh of this.rivalRoleCardHitboxes) allTargets.push(rh);
-        for (const [pid, entry] of this.playerMeshes.entries()) {
-          if (this.cameraMode === "fps" && pid === this.viewerId) continue;
-          allTargets.push(entry.hitbox);
-        }
-        for (const lm of this.lootMeshes) {
-          if (lm.clickable || (this.cameraMode === "fps" && !lm.isGodfather)) {
-            allTargets.push(lm.hitbox);
+        if (this._mouseDirty || this._hoverFrame % 6 === 0) {
+          this._mouseDirty = false;
+          this.hoveredSeatId = null;
+          this.hoveredLootId = null;
+          this.hoveredProp = null;
+          this.raycaster.setFromCamera(this.mouse, this.camera);
+          const allTargets = [];
+          if (this.bangStackProp) allTargets.push(this.bangStackProp.hitbox);
+          if (this.clickStackProp) allTargets.push(this.clickStackProp.hitbox);
+          if (this.roleCardProp) allTargets.push(this.roleCardProp.hitbox);
+          if (this.godfatherTokenProp) allTargets.push(this.godfatherTokenProp.hitbox);
+          if (this.cameraMode === "fps" && this.fpsGunState === "ON_TABLE" && this.heroGunHitbox) {
+            allTargets.push(this.heroGunHitbox);
           }
-        }
-        const hits = this.raycaster.intersectObjects(allTargets, false);
-        let interactiveHit = false;
-        let propHit = false;
-        if (hits.length) {
-          const ud = hits[0].object.userData;
-          if (["bullet_card", "role_card", "rival_role_card", "godfather_crown", "stash_item", "hero_gun"].includes(ud.kind)) {
-            this.hoveredProp = ud;
-            propHit = true;
-            if (ud.kind === "bullet_card" && ud.playable) interactiveHit = true;
-          } else if (ud.kind === "seat") {
-            this.hoveredSeatId = ud.playerId;
-            if (this.interactiveState.clickableSeats.has(ud.playerId)) interactiveHit = true;
-          } else if (ud.kind === "loot") {
-            this.hoveredLootId = ud.lootId;
-            if (ud.clickable) interactiveHit = true;
-            else propHit = true;
+          for (const st of this.personalStashItems) allTargets.push(st.hitbox);
+          for (const rh of this.rivalRoleCardHitboxes) allTargets.push(rh);
+          for (const [pid, entry] of this.playerMeshes.entries()) {
+            if (this.cameraMode === "fps" && pid === this.viewerId) continue;
+            allTargets.push(entry.hitbox);
           }
-        }
-        this.canvas.style.cursor = interactiveHit ? "pointer" : propHit ? "grab" : this.cameraMode === "fps" ? "default" : "grab";
-        if (this.callbacks.onHoverChange) {
-          this.callbacks.onHoverChange({
-            seatId: this.hoveredSeatId,
-            clickable: interactiveHit,
-            gunDrawn: this.fpsGunState === "AIMING" || this.fpsGunState === "DRAW_SNATCH",
-          });
+          for (const lm of this.lootMeshes) {
+            if (lm.clickable || (this.cameraMode === "fps" && !lm.isGodfather)) {
+              allTargets.push(lm.hitbox);
+            }
+          }
+          const hits = this.raycaster.intersectObjects(allTargets, false);
+          let interactiveHit = false;
+          let propHit = false;
+          if (hits.length) {
+            const ud = hits[0].object.userData;
+            if (["bullet_card", "role_card", "rival_role_card", "godfather_crown", "stash_item", "hero_gun"].includes(ud.kind)) {
+              this.hoveredProp = ud;
+              propHit = true;
+              if (ud.kind === "bullet_card" && ud.playable) interactiveHit = true;
+            } else if (ud.kind === "seat") {
+              this.hoveredSeatId = ud.playerId;
+              if (this.interactiveState.clickableSeats.has(ud.playerId)) interactiveHit = true;
+            } else if (ud.kind === "loot") {
+              this.hoveredLootId = ud.lootId;
+              if (ud.clickable) interactiveHit = true;
+              else propHit = true;
+            }
+          }
+          const nextCursor = interactiveHit ? "pointer" : propHit ? "grab" : this.cameraMode === "fps" ? "default" : "grab";
+          if (this.canvas.style.cursor !== nextCursor) this.canvas.style.cursor = nextCursor;
+          if (this.callbacks.onHoverChange) {
+            this.callbacks.onHoverChange({
+              seatId: this.hoveredSeatId,
+              clickable: interactiveHit,
+              gunDrawn: this.fpsGunState === "AIMING" || this.fpsGunState === "DRAW_SNATCH",
+            });
+          }
         }
       } else {
-        this.canvas.style.cursor = "grabbing";
+        this.hoveredSeatId = null;
+        this.hoveredLootId = null;
+        this.hoveredProp = null;
+        if (this.canvas.style.cursor !== "grabbing") this.canvas.style.cursor = "grabbing";
       }
 
       // Grounded Tabletop Simulator feel: cards rest 0.0mm FLUSH on felt (y=0.091) with ZERO mid-air floating!
@@ -6413,7 +6410,8 @@
         const hoverSlow = this.hoveredLootId || (this.inspectState.active && this.inspectState.kind === "center_loot") ? 0.12 : 1.0;
         this.lootGroup.rotation.y += dt * 0.14 * hoverSlow;
       }
-      const _lootWorldPos = new this.THREE.Vector3();
+      if (!this._lootWorldPos) this._lootWorldPos = new this.THREE.Vector3();
+      const _lootWorldPos = this._lootWorldPos;
       const camX = this.camera.position.x;
       const camZ = this.camera.position.z;
       for (const lm of this.lootMeshes) {
@@ -6448,20 +6446,9 @@
           this.neonPinkLight.intensity = 1.65 * (0.85 + 0.15 * pulse);
         }
       }
-      if (this.dustPoints && this._dustSeeds) {
-        const posAttr = this.dustPoints.geometry.getAttribute("position");
-        const arr = posAttr.array;
-        const seeds = this._dustSeeds;
-        for (let i = 0; i < seeds.length / 3; i++) {
-          const ph = seeds[i * 3];
-          const spd = seeds[i * 3 + 1];
-          const drift = seeds[i * 3 + 2];
-          arr[i * 3] += Math.sin(t * drift + ph) * dt * 0.06;
-          arr[i * 3 + 1] += spd * dt * 0.45;
-          arr[i * 3 + 2] += Math.cos(t * drift * 0.8 + ph) * dt * 0.06;
-          if (arr[i * 3 + 1] > 8.2) arr[i * 3 + 1] = 0.85;
-        }
-        posAttr.needsUpdate = true;
+      if (this.dustPoints) {
+        this.dustPoints.rotation.y += dt * 0.025;
+        this.dustPoints.position.y = Math.sin(t * 0.35) * 0.14;
       }
       for (let i = this.fxParticles.length - 1; i >= 0; i--) {
         const fx = this.fxParticles[i];

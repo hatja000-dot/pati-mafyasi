@@ -834,13 +834,11 @@
     const o = outfitId || "outfit-none";
     if (o === "leather") {
       const lTex = getLeatherTexture(THREE);
-      const m = new THREE.MeshPhysicalMaterial({
+      const m = new THREE.MeshStandardMaterial({
         map: lTex,
         color: 0x22252e,
-        roughness: 0.34,
-        metalness: 0.18,
-        clearcoat: 0.32,
-        clearcoatRoughness: 0.42,
+        roughness: 0.30,
+        metalness: 0.24,
       });
       return {
         torso: m,
@@ -904,7 +902,6 @@
 
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.14, 0.44), gunMetal);
     frame.position.set(0, 0.06, 0.14);
-    frame.castShadow = true;
     g.add(frame);
 
     if (isClassic) {
@@ -915,7 +912,6 @@
     } else {
       const slide = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.56), gunMetal);
       slide.position.set(0, 0.105, 0.22);
-      slide.castShadow = true;
       g.add(slide);
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.025, 0.42), gunAccent);
       stripe.position.set(0, 0.105, 0.24);
@@ -926,7 +922,6 @@
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, barrelLen, 14), gunMetal);
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0, 0.09, isSilenced ? 0.56 : 0.40);
-    barrel.castShadow = true;
     g.add(barrel);
 
     const underlug = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.44), cylMat);
@@ -945,7 +940,6 @@
     grip.scale.set(0.76, 1, 1.08);
     grip.position.set(0, -0.14, -0.08);
     grip.rotation.x = 0.36;
-    grip.castShadow = true;
     g.add(grip);
 
     return g;
@@ -955,7 +949,6 @@
     const hand = new THREE.Group();
     const palm = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 12), pawMat);
     palm.scale.set(1.04, 0.72, 1.16);
-    palm.castShadow = true;
     hand.add(palm);
 
     const clawMat = new THREE.MeshStandardMaterial({ color: 0xe6decb, roughness: 0.35 });
@@ -964,7 +957,6 @@
       const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, fLen, 6, 10), pawMat);
       finger.rotation.x = Math.PI / 2 + 0.35;
       finger.position.set(fx, -0.024, 0.12);
-      finger.castShadow = true;
       const claw = new THREE.Mesh(new THREE.ConeGeometry(0.010, 0.040, 6), clawMat);
       claw.rotation.x = Math.PI / 2 + 0.65;
       claw.position.set(fx, -0.052, 0.182);
@@ -1007,54 +999,43 @@
     const bodyGroup = new THREE.Group();
     root.add(bodyGroup);
 
-    // Rich Dark-Safe Fur Materials (subtle coat-matched sheen so black stays rich velvet black!)
-    const furSheenColor = new THREE.Color(prof.sheen || prof.fur);
-    const furMat = new THREE.MeshPhysicalMaterial({
+    // Fast PBR Fur Materials (MeshStandardMaterial avoids heavy Physical sheen/clearcoat shader cost!)
+    const furMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: furTex.map,
       bumpMap: furTex.bumpMap,
       bumpScale: 0.011,
-      roughness: 0.90,
+      roughness: 0.88,
       metalness: 0.0,
-      sheen: 0.28,
-      sheenRoughness: 0.78,
-      sheenColor: furSheenColor,
     });
-    const headMat = new THREE.MeshPhysicalMaterial({
+    const headMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: headTex,
       bumpMap: furTex.bumpMap,
       bumpScale: 0.010,
-      roughness: 0.88,
+      roughness: 0.86,
       metalness: 0.0,
-      sheen: 0.28,
-      sheenRoughness: 0.76,
-      sheenColor: furSheenColor,
     });
-    const chestFurMat = new THREE.MeshPhysicalMaterial({
+    const chestFurMat = new THREE.MeshStandardMaterial({
       color: prof.chest || prof.furLight,
       bumpMap: furTex.bumpMap,
       bumpScale: 0.008,
-      roughness: 0.90,
-      sheen: 0.25,
-      sheenRoughness: 0.8,
-      sheenColor: new THREE.Color(prof.chest || "#ffffff"),
+      roughness: 0.88,
+      metalness: 0.0,
     });
-    const earOuterMat = new THREE.MeshPhysicalMaterial({
+    const earOuterMat = new THREE.MeshStandardMaterial({
       color: prof.pattern === "siamese" ? prof.furDark : prof.fur,
       bumpMap: furTex.bumpMap,
       bumpScale: 0.009,
-      roughness: 0.90,
-      sheen: 0.24,
-      sheenColor: furSheenColor,
+      roughness: 0.88,
+      metalness: 0.0,
     });
-    const pawFurMat = new THREE.MeshPhysicalMaterial({
+    const pawFurMat = new THREE.MeshStandardMaterial({
       color: prof.pattern === "siamese" ? prof.furDark : prof.pattern === "tuxedo" ? prof.muzzle : prof.furLight,
       bumpMap: furTex.bumpMap,
       bumpScale: 0.008,
-      roughness: 0.88,
-      sheen: 0.25,
-      sheenColor: new THREE.Color(0xfff4e6),
+      roughness: 0.86,
+      metalness: 0.0,
     });
     const innerEarMat = new THREE.MeshStandardMaterial({ color: prof.pad || 0xc97b7a, roughness: 0.74 });
     const padMat = new THREE.MeshStandardMaterial({ color: prof.pad || 0xc97b7a, roughness: 0.52 });
@@ -1113,7 +1094,6 @@
           frameMat
         );
         leg.position.set(lx, -1.24, lz);
-        leg.castShadow = true;
         chairGroup.add(leg);
         const footCap = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.14, 10), goldMat);
         footCap.position.set(lx, -2.14, lz);
@@ -1137,7 +1117,6 @@
         const backFrame = new THREE.Mesh(new THREE.BoxGeometry(1.76, 2.42, 0.20), throneGoldMat);
         backFrame.position.set(0, 1.06, -0.70);
         backFrame.rotation.x = -0.07;
-        backFrame.castShadow = true;
         const backCushion = new THREE.Mesh(new THREE.BoxGeometry(1.44, 2.12, 0.16), throneVelvetMat);
         backCushion.position.set(0, 1.06, -0.60);
         backCushion.rotation.x = -0.07;
@@ -1177,7 +1156,6 @@
           const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 2.52, 12), throneGoldMat);
           pillar.position.set(px, 1.04, -0.70);
           pillar.rotation.x = -0.07;
-          pillar.castShadow = true;
           const orbFinial = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), throneGoldMat);
           orbFinial.position.set(px, 2.32, -0.78);
           const orbTip = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.17, 8), throneGoldMat);
@@ -1224,7 +1202,6 @@
         [-0.84, 0.84].forEach((ax) => {
           const armRail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.26), throneGoldMat);
           armRail.position.set(ax, 0.38, -0.06);
-          armRail.castShadow = true;
           const armPad = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.88), throneVelvetMat);
           armPad.position.set(ax, 0.47, -0.10);
           const armOrb = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), throneGoldMat);
@@ -1681,11 +1658,10 @@
     });
 
     // Prominent Sculpted 3D Heart-Triangle Feline Leather Nose + Dark Nostril Slits
-    const noseMat = new THREE.MeshPhysicalMaterial({
+    const noseMat = new THREE.MeshStandardMaterial({
       color: prof.nose || 0xa85258,
-      roughness: 0.34,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.32,
+      roughness: 0.28,
+      metalness: 0.12,
     });
     const nose = new THREE.Mesh(geos.noseGeo, noseMat);
     nose.position.set(0, -0.105, 0.695);
@@ -1729,7 +1705,6 @@
 
       const earOuter = new THREE.Mesh(geos.earGeo, earOuterMat);
       earOuter.scale.x = side;
-      earOuter.castShadow = true;
 
       const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.35, 12), innerEarMat);
       earInner.scale.set(1.0, 1.0, 0.24);
@@ -1747,18 +1722,17 @@
 
     // SHREWD HALF-LIDDED LIAR'S BAR FELINE EYES
     const darkLidMat = new THREE.MeshStandardMaterial({ color: 0x0c0a0e, roughness: 0.44 });
-    const upperLidFurMat = new THREE.MeshPhysicalMaterial({ color: prof.furDark, roughness: 0.88, sheen: 0.20, sheenColor: furSheenColor });
+    const upperLidFurMat = new THREE.MeshStandardMaterial({ color: prof.furDark, roughness: 0.86, metalness: 0.0 });
     let rightEyeGroup = null;
 
     [-1, 1].forEach((side) => {
       const irisTex = getIrisTexture(THREE, side < 0 ? prof.eyeL : prof.eyeR);
-      const eyeMat = new THREE.MeshPhysicalMaterial({
+      const eyeMat = new THREE.MeshStandardMaterial({
         map: irisTex,
         emissive: new THREE.Color(side < 0 ? prof.eyeL : prof.eyeR),
-        emissiveIntensity: 0.18,
-        roughness: 0.06,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
+        emissiveIntensity: 0.20,
+        roughness: 0.08,
+        metalness: 0.18,
       });
 
       const eyeGroup = new THREE.Group();

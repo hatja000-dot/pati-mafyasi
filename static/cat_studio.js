@@ -223,8 +223,8 @@
     camera.position.set(0, 1.50, 5.85);
     camera.lookAt(0, 1.18, 0);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setSize(width, height);
     if (THREE.SRGBColorSpace && "outputColorSpace" in renderer) {
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -311,6 +311,8 @@
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
+      // Pause studio 3D rendering completely when lobby/menu is hidden (e.g., while playing 3D game!)
+      if (document.hidden || !hostEl || hostEl.offsetParent === null) return;
       const t = clock.getElapsedTime();
       currentRotY += (targetRotY - currentRotY) * 0.12;
       currentRightArmX += (targetRightArmX - currentRightArmX) * 0.14;

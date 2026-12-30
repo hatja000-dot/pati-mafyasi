@@ -779,18 +779,34 @@ function ensureScene3D() {
       ch.classList.remove("is-visible", "is-target");
     },
     onFrameProject: (posMap) => {
-      document.querySelectorAll(".seat-card[data-seat-id]").forEach((el) => {
+      const cards = state._cachedSeatCards || document.querySelectorAll(".seat-card[data-seat-id]");
+      for (let i = 0; i < cards.length; i++) {
+        const el = cards[i];
         const pt = posMap.get(el.dataset.seatId);
         if (!pt || !pt.visible) {
-          el.style.opacity = "0";
-          el.style.pointerEvents = "none";
-          return;
+          if (el._projVis !== false) {
+            el._projVis = false;
+            el.style.opacity = "0";
+            el.style.pointerEvents = "none";
+          }
+          continue;
         }
-        el.style.opacity = "";
-        el.style.pointerEvents = "";
-        el.style.left = `${pt.x}px`;
-        el.style.top = `${pt.y}px`;
-      });
+        if (el._projVis !== true) {
+          el._projVis = true;
+          el.style.opacity = "";
+          el.style.pointerEvents = "";
+        }
+        const rx = Math.round(pt.x);
+        const ry = Math.round(pt.y);
+        if (el._projX !== rx) {
+          el._projX = rx;
+          el.style.left = `${rx}px`;
+        }
+        if (el._projY !== ry) {
+          el._projY = ry;
+          el.style.top = `${ry}px`;
+        }
+      }
     },
   });
   return state.scene3d;
