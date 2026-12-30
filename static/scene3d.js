@@ -2341,30 +2341,38 @@
     }
 
     /**
-     * Place the revolver cleanly & flat on its side back onto the emerald felt (NEVER balancing upright on its butt!).
+     * Release the revolver smoothly back onto the emerald felt using pure 6-DOF rigid-body physics!
      */
     triggerDropToTable(tossHard = false) {
       if (this.fpsGunState === "ON_TABLE") return;
 
       const THREE = this.THREE;
+      // Compute hand release velocity toward table resting spot
+      const releasePos = this.heroGun.root.position.clone();
       const targetSpot = this.tableGunRestPos.clone();
-      const dropStart = new THREE.Vector3(targetSpot.x, tossHard ? 0.56 : 0.42, targetSpot.z);
+      // Gently bias drop position toward front-right felt zone so it never lands off-table
+      const dropStart = releasePos.clone().lerp(new THREE.Vector3(targetSpot.x, 0.72, targetSpot.z), 0.58);
+      dropStart.y = Math.max(0.55, Math.min(1.15, dropStart.y));
 
+      const toRest = targetSpot.clone().sub(dropStart);
       const releaseVel = new THREE.Vector3(
-        (Math.random() - 0.5) * 0.12,
-        tossHard ? -1.45 : -0.85,
-        (Math.random() - 0.5) * 0.12
+        toRest.x * 2.1 + (Math.random() - 0.5) * 0.35,
+        tossHard ? -2.2 : -1.0,
+        toRest.z * 2.1 + (Math.random() - 0.5) * 0.35
       );
 
-      // Keep strictly flat on its right side (tiny natural yaw variation only — ZERO pitch/roll flipping!)
+      // Start angled slightly on its side so the multi-point rigid body tumbles & settles naturally!
       const dropQuat = this.tableGunRestQuat.clone();
-      const yawJitter = new THREE.Quaternion().setFromAxisAngle(
-        new THREE.Vector3(0, 1, 0),
-        (Math.random() - 0.5) * 0.14
+      const tiltNoise = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler((Math.random() - 0.5) * 0.45, (Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.4)
       );
-      dropQuat.premultiply(yawJitter);
+      dropQuat.multiply(tiltNoise);
 
-      const angVel = new THREE.Vector3(0, (Math.random() - 0.5) * 0.45, 0);
+      const angVel = new THREE.Vector3(
+        (Math.random() - 0.5) * 4.5,
+        (Math.random() - 0.5) * 3.8,
+        (tossHard ? 5.5 : 2.8) * (Math.random() > 0.5 ? 1 : -1)
+      );
 
       this.heroGunBody.setPose(dropStart, dropQuat, releaseVel, angVel);
       this.fpsGunState = "ON_TABLE";
@@ -2376,8 +2384,8 @@
       this.clawSpring.target = 0.12;
       this.hammerSpring.target = 0.0;
       this.triggerSpring.target = 0.0;
-      this.rightPawPosSpring.snap(dropStart.clone().add(new THREE.Vector3(0.22, 0.16, 0.26)));
-      this.rightPawPosSpring.impulse(new THREE.Vector3(0.45, 0.35, 0.6));
+      this.rightPawPosSpring.snap(dropStart.clone().add(new THREE.Vector3(0.18, 0.15, 0.25)));
+      this.rightPawPosSpring.impulse(new THREE.Vector3(0.6, 0.5, 0.8));
     }
 
     setCameraMode(mode) {
@@ -5159,11 +5167,7 @@
         this.rightPawQuatSpring.snap(rightPawQuatWorld);
       } else if (this.fpsGunState === "ON_TABLE") {
         // 1) Step real 6-DOF RigidBody3D for revolver resting/bouncing on the emerald felt!
-        // Gently self-level toward clean flat side-lying rest pose so it NEVER balances upright on its grip!
         this.heroGunBody.step(dt);
-        if (this.heroGunBody.position.y < 0.28) {
-          this.heroGunBody.quaternion.slerp(this.tableGunRestQuat, Math.min(1, dt * 6.5));
-        }
         this.heroGun.root.position.copy(this.heroGunBody.position);
         this.heroGun.root.quaternion.copy(this.heroGunBody.quaternion);
 
