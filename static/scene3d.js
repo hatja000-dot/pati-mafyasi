@@ -860,10 +860,10 @@
         powerPreference: "high-performance",
       });
       this.renderer.setSize(w, h);
-      const maxDpr = isPerfMode ? 0.78 : w >= 1280 ? 1.0 : 1.25;
+      const maxDpr = isPerfMode ? 0.85 : 1.5;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       this.renderer.shadowMap.enabled = !isPerfMode;
-      this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.08;
 
@@ -903,29 +903,38 @@
       this.canvas.className = "webgl-canvas";
       this.container.insertBefore(this.canvas, this.container.firstChild);
 
-      // Optimized high-FPS lighting rig: 1 rich Hemisphere + 1 shadow SpotLight + 2 neon PointLights (cuts PBR fragment cost by ~70%!)
-      const hemi = new THREE.HemisphereLight(0x705e82, 0x342114, 0.96);
+      // Balanced full-quality noir tavern lighting: crisp soft shadows + pink/cyan neon + warm bar & foreground fill
+      const hemi = new THREE.HemisphereLight(0x524668, 0x26180f, 0.78);
       this.scene.add(hemi);
 
-      const spot = new THREE.SpotLight(0xffe4b0, 3.85, 42, Math.PI / 2.75, 0.65, 1.1);
-      spot.position.set(0, 11.4, 0.9);
+      const spot = new THREE.SpotLight(0xffe1a8, 3.65, 40, Math.PI / 2.85, 0.62, 1.12);
+      spot.position.set(0, 11.4, 0.8);
       spot.castShadow = !isPerfMode;
-      spot.shadow.mapSize.width = 512;
-      spot.shadow.mapSize.height = 512;
-      spot.shadow.bias = -0.0005;
+      spot.shadow.mapSize.width = 1024;
+      spot.shadow.mapSize.height = 1024;
+      spot.shadow.bias = -0.0004;
       this.scene.add(spot);
       this.tableSpotLight = spot;
 
       // Colored neon bar spill lights from the back/side walls (rich magenta & cyan rim accents!)
-      const neonPinkLight = new THREE.PointLight(0xff2084, 1.85, 32);
+      const neonPinkLight = new THREE.PointLight(0xff2084, 2.0, 32);
       neonPinkLight.position.set(-10.5, 5.2, -12.5);
       this.scene.add(neonPinkLight);
       this.neonPinkLight = neonPinkLight;
 
-      const neonCyanLight = new THREE.PointLight(0x00e5ff, 1.80, 32);
+      const neonCyanLight = new THREE.PointLight(0x00e5ff, 1.92, 32);
       neonCyanLight.position.set(10.5, 5.2, -12.5);
       this.scene.add(neonCyanLight);
       this.neonCyanLight = neonCyanLight;
+
+      const barAmberLight = new THREE.PointLight(0xff9b36, 1.45, 26);
+      barAmberLight.position.set(0, 4.4, -13.8);
+      this.scene.add(barAmberLight);
+
+      // Warm foreground fill so FPS cat paws & revolver gleam cleanly in the moody noir bar
+      this.fpsFillLight = new THREE.PointLight(0xffe4b5, 1.15, 12);
+      this.fpsFillLight.position.set(1.4, 3.4, 7.2);
+      this.scene.add(this.fpsFillLight);
 
       this.playersGroup = new THREE.Group();
       this.lootGroup = new THREE.Group();
@@ -6066,8 +6075,7 @@
     applyGraphicsQuality(mode) {
       if (!this.renderer) return;
       const perf = mode === "perf";
-      const w = Math.max(300, this.container ? this.container.clientWidth : 1280);
-      const maxDpr = perf ? 0.78 : w >= 1280 ? 1.0 : 1.25;
+      const maxDpr = perf ? 0.85 : 1.5;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       this.renderer.shadowMap.enabled = !perf;
       if (this.tableSpotLight) this.tableSpotLight.castShadow = !perf;
@@ -6383,6 +6391,25 @@
           entry.gunModel.rotation.z = (1 - k) * (Math.PI / 2) + gfTiltZ;
           entry.gunModel.rotation.y = (1 - k) * 0.42;
           entry.miniPaw.visible = k > 0.35;
+        }
+
+        // Right arm (gun-side arm): visible & posed naturally whenever gun is resting on table (hidden seamlessly when aiming miniPaw takes over!)
+        if (entry.rightArmGroup) {
+          entry.rightArmGroup.visible = !entry.miniPaw.visible;
+          if (entry.rightArmGroup.visible) {
+            if (rivalOneArmed && rInsp && rInsp.kind !== "gun" && duck < 0.2) {
+              entry.rightArmGroup.rotation.x = -1.16 + Math.sin(entry.remoteInspectRx) * 0.14;
+              entry.rightArmGroup.rotation.z = -0.24 + Math.sin(entry.remoteInspectRy) * 0.12;
+            } else if (rivalOneArmed && entry.cardPickAnim && entry.cardPickAnim.timer > 0) {
+              const prog = 1 - entry.cardPickAnim.timer / entry.cardPickAnim.maxTime;
+              const reach = Math.sin(prog * Math.PI);
+              entry.rightArmGroup.rotation.x = -1.05 * reach;
+              entry.rightArmGroup.rotation.z = (entry.cardPickAnim.slot === "left" ? 0.36 : -0.20) * reach;
+            } else {
+              entry.rightArmGroup.rotation.x = -duck * 1.15;
+              entry.rightArmGroup.rotation.z = 0;
+            }
+          }
         }
       }
 

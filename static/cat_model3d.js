@@ -692,6 +692,7 @@
     const sleeveStudioL = buildSculptedSleeveGeo(-1, false);
     const sleeveStudioR = buildSculptedSleeveGeo(1, false);
     const sleeveTableL = buildSculptedSleeveGeo(-1, true);
+    const sleeveTableR = buildSculptedSleeveGeo(1, true);
 
     // 6. SCULPTED TAILORED ATHLETIC TROUSER LEG (Tapered thigh -> knee -> ankle, zero stiff pipe!)
     const legPts = [
@@ -816,6 +817,7 @@
       sleeveStudioL,
       sleeveStudioR,
       sleeveTableL,
+      sleeveTableR,
       legGeo,
       fedoraCrownGeo,
       fedoraBrimGeo,
@@ -1535,18 +1537,19 @@
     leftArmStumpGroup.visible = false;
     torsoAnchor.add(leftArmStumpGroup);
 
-    // Right arm
+    // Right arm (full sculpted arm + cuff + feline paw in BOTH studio & table modes!)
     let rightArmGroup = null;
     let studioWeaponSocket = null;
+    rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(0.52, 1.07, 0.03);
+    const rSleeve = new THREE.Mesh(mode === "studio" ? geos.sleeveStudioR : geos.sleeveTableR, sleeveMat);
+    rSleeve.castShadow = true;
+    const rCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.118, 0.075, 14), shirtMat);
+    const rPaw = buildFelineHand(THREE, pawFurMat, padMat, 1);
+
     if (mode === "studio") {
-      rightArmGroup = new THREE.Group();
-      rightArmGroup.position.set(0.52, 1.07, 0.03);
-      const rSleeve = new THREE.Mesh(geos.sleeveStudioR, sleeveMat);
-      rSleeve.castShadow = true;
-      const rCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.118, 0.075, 14), shirtMat);
       rCuff.position.set(0.10, -0.53, 0.115);
       rCuff.rotation.x = 0.22;
-      const rPaw = buildFelineHand(THREE, pawFurMat, padMat, 1);
       rPaw.position.set(0.10, -0.61, 0.15);
       rPaw.rotation.x = 0.65;
 
@@ -1558,15 +1561,14 @@
         pMesh.scale.setScalar(0.76);
         studioWeaponSocket.add(pMesh);
       }
-
       rightArmGroup.add(rSleeve, rCuff, rPaw, studioWeaponSocket);
-      torsoAnchor.add(rightArmGroup);
     } else {
-      const rightShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), sleeveMat);
-      rightShoulder.scale.set(1.0, 1.05, 0.92);
-      rightShoulder.position.set(0.54, 1.05, 0.04);
-      torsoAnchor.add(rightShoulder);
+      rCuff.position.set(0.13, -0.45, 0.30);
+      rCuff.rotation.x = 0.56;
+      rPaw.position.set(0.13, -0.51, 0.39);
+      rightArmGroup.add(rSleeve, rCuff, rPaw);
     }
+    torsoAnchor.add(rightArmGroup);
 
     // Organic Swishing Feline Tail
     const tailMat = prof.pattern === "siamese" ? earOuterMat : furMat;
@@ -2162,6 +2164,7 @@
       chairGroup,
       bodyGroup,
       leftArmGroup,
+      rightArmGroup,
       leftArmStumpGroup,
       armBandageGroup,
       headGroup,

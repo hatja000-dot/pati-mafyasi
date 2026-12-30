@@ -447,6 +447,7 @@ def start_online_tunnel(port: int) -> dict[str, Any]:
     holder: dict[str, Any] = {"stop": False, "proc": None}
 
     def _watch_loop() -> None:
+        creationflags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW so no black CMD flashes!
         while not holder["stop"]:
             try:
                 proc = subprocess.Popen(
@@ -458,6 +459,7 @@ def start_online_tunnel(port: int) -> dict[str, Any]:
                     bufsize=1,
                     encoding="utf-8",
                     errors="replace",
+                    creationflags=creationflags,
                 )
                 holder["proc"] = proc
             except FileNotFoundError:
@@ -500,17 +502,97 @@ def pick_available_port(preferred: int = 8765) -> int:
     return preferred
 
 
+def find_chromium_app_runtime() -> str | None:
+    """Finds Windows' built-in Microsoft Edge or Google Chrome for a native hardware-GPU Steam-style game window (never Brave!)."""
+    candidates: list[str] = []
+    if os.name == "nt":
+        pf86 = os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
+        pf = os.environ.get("PROGRAMFILES", r"C:\Program Files")
+        la = os.environ.get("LOCALAPPDATA", "")
+        candidates.extend([
+            os.path.join(pf86, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(la, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(la, "Google", "Chrome", "Application", "chrome.exe"),
+        ])
+    for c in candidates:
+        if c and os.path.isfile(c):
+            return c
+    return None
+
+
+def get_game_data_dir() -> Path:
+    base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "BatuBoard"
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def launch_steam_style_window(local_url: str, on_closed_callback: Any | None = None) -> None:
+    """
+    Launches BATU BOARD as a standalone native desktop game window (like a Steam game):
+      - Zero browser tabs / address bar / bookmarks / Brave Shields / extensions
+      - Forced Direct3D11 Hardware GPU WebGL acceleration (same speed as Chromium GPU preview!)
+      - Dedicated persistent profile in %LOCALAPPDATA%/BatuBoard/profile (saves Pati Coins & cosmetics)
+      - Auto-exits the server cleanly when the player closes the game window!
+    """
+    time.sleep(0.55)
+    runtime_exe = find_chromium_app_runtime()
+    if runtime_exe and "--browser" not in sys.argv:
+        profile_dir = get_game_data_dir() / "profile"
+        profile_dir.mkdir(parents=True, exist_ok=True)
+        cmd = [
+            runtime_exe,
+            f"--app={local_url}",
+            f"--user-data-dir={str(profile_dir)}",
+            "--window-size=1600,900",
+            "--start-maximized",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-extensions",
+            "--disable-default-apps",
+            "--disable-sync",
+            "--disable-features=msEdgeSidebarV2,msUndersideButton,Translate",
+            "--disable-background-timer-throttling",
+            "--disable-renderer-backgrounding",
+            "--enable-webgl",
+            "--ignore-gpu-blocklist",
+            "--use-gl=angle",
+            "--use-angle=d3d11",
+            "--enable-gpu-rasterization",
+            "--enable-zero-copy",
+        ]
+        try:
+            started = time.time()
+            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            proc.wait()
+            # Only trigger clean auto-shutdown if the dedicated game window stayed open (not delegated to an already-open profile)
+            if time.time() - started > 2.5 and on_closed_callback:
+                on_closed_callback()
+            return
+        except Exception as exc:
+            print(f"[LAUNCHER] Native window launch failed, falling back to browser: {exc}", file=sys.stderr)
+
+    try:
+        webbrowser.open(local_url)
+    except Exception:
+        pass
+
+
 async def run_server(
     host: str = "0.0.0.0",
     port: int = 8765,
     enable_online: bool = False,
     auto_open: bool = False,
 ) -> None:
+    loop = asyncio.get_running_loop()
+    stop_event = asyncio.Event()
     server = await asyncio.start_server(lambda r, w: handle_client(r, w, port), host, port)
     bot_task = asyncio.create_task(bot_and_timer_loop())
     tunnel_holder = start_online_tunnel(port) if enable_online else None
     lan_ips = get_lan_ips()
-    local_url = f"http://localhost:{port}"
+    local_url = f"http://127.0.0.1:{port}"
     print("=" * 62)
     print(f"  {PLATFORM_NAME.upper()} — Multiplayer Tabletop Game Server")
     print("  Games: Paw Mafia (Pati Mafyası) • HavPoly")
@@ -520,22 +602,28 @@ async def run_server(
         print(f"  Wi-Fi / LAN : http://{ip}:{port}")
     if enable_online:
         print("  Online Link : Opening public HTTPS tunnel for friends...")
-    print("  Tip         : Keep this window open while playing!")
     print("=" * 62)
     sys.stdout.flush()
 
     if auto_open:
-        def _open_browser() -> None:
-            time.sleep(0.85)
+        def _request_shutdown() -> None:
             try:
-                webbrowser.open(local_url)
+                loop.call_soon_threadsafe(stop_event.set)
             except Exception:
                 pass
-        threading.Thread(target=_open_browser, daemon=True).start()
+        threading.Thread(
+            target=launch_steam_style_window,
+            args=(local_url, _request_shutdown),
+            daemon=True,
+        ).start()
 
     try:
         async with server:
-            await server.serve_forever()
+            serve_task = asyncio.create_task(server.serve_forever())
+            wait_stop = asyncio.create_task(stop_event.wait())
+            done, pending = await asyncio.wait({serve_task, wait_stop}, return_when=asyncio.FIRST_COMPLETED)
+            for p in pending:
+                p.cancel()
     finally:
         bot_task.cancel()
         if tunnel_holder:
@@ -545,9 +633,25 @@ async def run_server(
 
 
 if __name__ == "__main__":
+    # In --noconsole Windows EXE mode, sys.stdout/stderr can be None; route safely to %LOCALAPPDATA%/BatuBoard/game.log
+    if IS_FROZEN and (sys.stdout is None or sys.stderr is None):
+        try:
+            log_path = get_game_data_dir() / "game.log"
+            log_file = open(log_path, "a", encoding="utf-8", buffering=1)
+            if sys.stdout is None:
+                sys.stdout = log_file
+            if sys.stderr is None:
+                sys.stderr = log_file
+        except Exception:
+            devnull = open(os.devnull, "w", encoding="utf-8")
+            if sys.stdout is None:
+                sys.stdout = devnull
+            if sys.stderr is None:
+                sys.stderr = devnull
+
     pref_port = int(os.environ.get("PORT", "8765"))
     port = pick_available_port(pref_port) if IS_FROZEN else pref_port
-    # Frozen EXE automatically starts online friends tunnel & opens browser (pass --local / --no-open to disable)
+    # Frozen EXE automatically starts online friends tunnel & opens native Steam-style game window (pass --local / --no-open / --browser to override)
     enable_online = (
         "--online" in sys.argv
         or os.environ.get("ONLINE") == "1"
