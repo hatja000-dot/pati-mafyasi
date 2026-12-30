@@ -255,15 +255,27 @@ function applyGameState(next) {
     state.greedySelectedIds = [];
     state.junkDealerToggle = false;
 
-    // Trigger SFX & 3D FX on key transitions
+    // Trigger SFX & 3D FX on key transitions (with per-pistol signature gunshot audio!)
     if (next.phase === "SHOOTOUT_REVEAL") {
+      const evs = next.shootout_events || [];
       if (state.scene3d) {
-        state.scene3d.triggerShootoutFX(next.shootout_events || []);
+        state.scene3d.triggerShootoutFX(evs);
       }
-      const hasBang = (next.shootout_events || []).some((e) => e.outcome === "BANG");
-      const hasClick = (next.shootout_events || []).some((e) => e.outcome === "CLICK");
-      if (hasBang) {
-        window.patiAudio.playBang();
+      const bangEvents = evs.filter((e) => e.outcome === "BANG");
+      const hasClick = evs.some((e) => e.outcome === "CLICK");
+      if (bangEvents.length) {
+        const playersById = new Map((next.players || []).map((p) => [p.id, p]));
+        bangEvents.slice(0, 3).forEach((ev, idx) => {
+          const shooter = playersById.get(ev.shooter_id);
+          const weaponId =
+            (shooter && shooter.cosmetics && shooter.cosmetics.weapon) ||
+            (ev.shooter_id === state.playerId && window.AsoStudio ? window.AsoStudio.account.equipped.weapon : "pistol-classic");
+          if (idx === 0) {
+            window.patiAudio.playBang(weaponId);
+          } else {
+            setTimeout(() => window.patiAudio.playBang(weaponId), idx * 85);
+          }
+        });
       } else if (hasClick) {
         window.patiAudio.playClick();
       } else {
@@ -1968,21 +1980,55 @@ async function init() {
   $("btn-open-rules-game").onclick = () => openRules("rules-flow");
   if ($("hp-btn-open-rules")) $("hp-btn-open-rules").onclick = () => openRules("rules-havpoly");
 
-  // Main Menu Settings Modal (Language EN/TR, Graphics High/Max FPS, Sound)
+  // Main Menu Settings Modal (Language EN/TR, Graphics High/Max FPS, Sound, Fullscreen)
+  const toggleFullscreenMode = (forceState = null) => {
+    const isFs = Boolean(document.fullscreenElement);
+    const wantFs = forceState === null ? !isFs : Boolean(forceState);
+    if (wantFs && !isFs) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else if (!wantFs && isFs) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
   const syncSettingsModalUI = () => {
     const lang = window.BatuI18n ? window.BatuI18n.getLang() : "en";
     const perf = window.BatuI18n ? window.BatuI18n.getPerfMode() : "high";
     const muted = window.patiAudio && window.patiAudio.muted;
+    const isFs = Boolean(document.fullscreenElement);
     document.querySelectorAll("[data-set-lang]").forEach((b) => b.classList.toggle("active", b.dataset.setLang === lang));
     document.querySelectorAll("[data-set-perf]").forEach((b) => b.classList.toggle("active", b.dataset.setPerf === perf));
     document.querySelectorAll("[data-set-sound]").forEach((b) => b.classList.toggle("active", b.dataset.setSound === (muted ? "off" : "on")));
+    document.querySelectorAll("[data-set-display]").forEach((b) => b.classList.toggle("active", b.dataset.setDisplay === (isFs ? "fullscreen" : "windowed")));
+    const fsBtn = $("btn-toggle-fullscreen");
+    if (fsBtn) fsBtn.textContent = isFs ? "🗗" : "⛶";
   };
+  if ($("btn-toggle-fullscreen")) {
+    $("btn-toggle-fullscreen").onclick = () => toggleFullscreenMode();
+  }
+  document.addEventListener("fullscreenchange", () => {
+    syncSettingsModalUI();
+    if (state.scene3d && state.scene3d.resize) {
+      setTimeout(() => state.scene3d.resize(), 60);
+    }
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "F11") {
+      e.preventDefault();
+      toggleFullscreenMode();
+    }
+  });
   if ($("btn-open-settings")) {
     $("btn-open-settings").onclick = () => {
       syncSettingsModalUI();
       $("modal-settings").classList.remove("hidden");
     };
   }
+  document.querySelectorAll("[data-set-display]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      toggleFullscreenMode(btn.dataset.setDisplay === "fullscreen");
+      setTimeout(syncSettingsModalUI, 80);
+    });
+  });
   document.querySelectorAll("[data-set-lang]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (window.BatuI18n) window.BatuI18n.setLang(btn.dataset.setLang);

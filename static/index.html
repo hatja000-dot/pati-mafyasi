@@ -381,6 +381,7 @@
               <button id="btn-my-stash" class="btn btn-sm btn-hud-pill" title="Stash">💼 <span id="hud-stash-count">0</span></button>
               <button id="btn-toggle-log" class="btn btn-sm btn-hud-icon" title="Log">📜</button>
               <button id="btn-toggle-mute" class="btn btn-sm btn-hud-icon" title="Sound">🔊</button>
+              <button id="btn-toggle-fullscreen" class="btn btn-sm btn-hud-icon" title="Fullscreen (F11)">⛶</button>
               <button id="btn-open-rules-game" class="btn btn-sm btn-hud-icon" title="Rules">?</button>
             </div>
           </header>
@@ -620,6 +621,14 @@
             <div class="setting-seg" role="group">
               <button type="button" class="setting-seg-btn active" data-set-sound="on">🔊 ON</button>
               <button type="button" class="setting-seg-btn" data-set-sound="off">🔇 OFF</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="settings_display">Display Mode</div>
+            <div class="setting-seg" role="group">
+              <button type="button" class="setting-seg-btn" data-set-display="fullscreen" data-i18n="settings_fullscreen">Fullscreen (F11)</button>
+              <button type="button" class="setting-seg-btn active" data-set-display="windowed" data-i18n="settings_windowed">Windowed</button>
             </div>
           </div>
 

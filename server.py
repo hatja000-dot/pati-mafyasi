@@ -542,12 +542,12 @@ def launch_steam_style_window(local_url: str, on_closed_callback: Any | None = N
     if runtime_exe and "--browser" not in sys.argv:
         profile_dir = get_game_data_dir() / "profile"
         profile_dir.mkdir(parents=True, exist_ok=True)
+        start_windowed = "--windowed" in sys.argv
         cmd = [
             runtime_exe,
             f"--app={local_url}",
             f"--user-data-dir={str(profile_dir)}",
-            "--window-size=1600,900",
-            "--start-maximized",
+            "--start-maximized" if start_windowed else "--start-fullscreen",
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-extensions",

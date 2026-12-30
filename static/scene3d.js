@@ -880,7 +880,7 @@
         powerPreference: "high-performance",
       });
       this.renderer.setSize(w, h);
-      const maxDpr = isPerfMode ? 0.85 : 1.5;
+      const maxDpr = isPerfMode ? 0.85 : w >= 2560 ? 1.25 : 1.5;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       this.renderer.shadowMap.enabled = !isPerfMode;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1612,15 +1612,17 @@
       const key = weaponId || "weapon-none";
       if (this.heroGunWeaponId === key) return;
       this.heroGunWeaponId = key;
-      const THREE = this.THREE;
+
+      const isSemiAuto = key !== "weapon-none" && key !== "pistol-classic";
+      this.heroGun.isSemiAuto = isSemiAuto;
 
       const skin = {
-        "pistol-gold":     { steel: 0xf6c945, dark: 0xd49c1a, grip: 0xf5efe2, metal: 0.9, rough: 0.18 },
-        "pistol-chrome":   { steel: 0xe6eef8, dark: 0xaab7c9, grip: 0x202530, metal: 0.88, rough: 0.16 },
-        "pistol-silenced": { steel: 0x1c202c, dark: 0x11141c, grip: 0x262c3a, metal: 0.55, rough: 0.42 },
-        "pistol-crimson":  { steel: 0xc92a35, dark: 0x7d1620, grip: 0x1a1e28, metal: 0.5, rough: 0.28 },
-        "pistol-laser":    { steel: 0x243b6b, dark: 0x162547, grip: 0x1b2233, metal: 0.72, rough: 0.22 },
-      }[key] || { steel: 0x6c7f91, dark: 0x3b4856, grip: 0xd8a882, metal: 0.62, rough: 0.26 };
+        "pistol-gold":     { steel: 0xf6c945, dark: 0xc98f12, grip: 0xf5efe2, accent: 0xffe485, metal: 0.92, rough: 0.16 },
+        "pistol-chrome":   { steel: 0xe6eef8, dark: 0x9aa8bc, grip: 0x1e232e, accent: 0xffffff, metal: 0.90, rough: 0.15 },
+        "pistol-silenced": { steel: 0x222736, dark: 0x11141e, grip: 0x262c3a, accent: 0x4b566e, metal: 0.56, rough: 0.38 },
+        "pistol-crimson":  { steel: 0xc92634, dark: 0x6e121b, grip: 0x181c26, accent: 0xf4c864, metal: 0.58, rough: 0.24 },
+        "pistol-laser":    { steel: 0x243b6b, dark: 0x132040, grip: 0x192030, accent: 0x2ad4ff, metal: 0.74, rough: 0.20 },
+      }[key] || { steel: 0x6c7f91, dark: 0x3b4856, grip: 0xd8a882, accent: 0xe74c3c, metal: 0.62, rough: 0.26 };
 
       if (this.heroGun.steelMat) {
         this.heroGun.steelMat.color.setHex(skin.steel);
@@ -1633,11 +1635,36 @@
       if (this.heroGun.walnutMat) {
         this.heroGun.walnutMat.color.setHex(skin.grip);
       }
+      if (this.heroGun.accentMat) {
+        this.heroGun.accentMat.color.setHex(skin.accent);
+      }
+      if (this.heroGun.revolverParts) {
+        this.heroGun.revolverParts.forEach((p) => { p.visible = !isSemiAuto; });
+      }
+      if (this.heroGun.semiAutoGroup) {
+        this.heroGun.semiAutoGroup.visible = isSemiAuto;
+      }
       if (this.heroGun.suppressorMesh) {
         this.heroGun.suppressorMesh.visible = key === "pistol-silenced";
       }
       if (this.heroGun.laserTipMesh) {
         this.heroGun.laserTipMesh.visible = key === "pistol-laser";
+      }
+      if (this.heroGun.laserRailMesh) {
+        this.heroGun.laserRailMesh.visible = key === "pistol-laser";
+      }
+      if (this.heroGun.deagleCompMesh) {
+        this.heroGun.deagleCompMesh.visible = key === "pistol-gold";
+      }
+      if (this.heroGun.semiStripeMesh) {
+        this.heroGun.semiStripeMesh.visible = key === "pistol-crimson" || key === "pistol-gold";
+      }
+      if (this.heroGun.muzzleAnchor) {
+        this.heroGun.muzzleAnchor.position.set(
+          0,
+          isSemiAuto ? 0.215 : 0.23,
+          key === "pistol-silenced" ? 1.24 : key === "pistol-gold" ? 0.88 : isSemiAuto ? 0.76 : 0.87
+        );
       }
     }
 
@@ -1728,17 +1755,19 @@
       topStrap.position.set(0, 0.278, 0.16);
       root.add(topStrap);
 
+      const rearSightGroup = new THREE.Group();
       [-0.028, 0.028].forEach((sx) => {
         const rearEar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.028, 0.032), darkSteelMat);
         rearEar.position.set(sx, 0.305, 0.01);
-        root.add(rearEar);
+        rearSightGroup.add(rearEar);
         const rearDot = new THREE.Mesh(
           new THREE.SphereGeometry(0.006, 6, 6),
           new THREE.MeshBasicMaterial({ color: 0xfef5e7 })
         );
         rearDot.position.set(sx, 0.308, -0.006);
-        root.add(rearDot);
+        rearSightGroup.add(rearDot);
       });
+      root.add(rearSightGroup);
 
       // Hinged Left-Side Swing-Out Crane (+X is LEFT of barrel looking toward +Z!) + Detailed 6-Chamber Bullet Drum
       const cylinderSwingPivot = new THREE.Group();
@@ -1917,26 +1946,164 @@
         { pos: new THREE.Vector3(-0.055, 0.23,  0.82), radius: 0.035 }, // muzzle right
       ];
 
-      // Optional suppressor & laser tip (toggled by player's equipped pistol skin!)
+      // ================================================================
+      // SCULPTED 3D SEMI-AUTO PISTOL ASSEMBLY (Chrome 9mm, Silenced 9mm, Crimson, Laser, Golden Deagle!)
+      // Replaces the revolver cylinder/barrel whenever a semi-auto pistol is equipped!
+      // ================================================================
+      const revolverParts = [
+        frame, topStrap, rearSightGroup, cylinderSwingPivot,
+        barrel, rib, underlug, ejector, muzzleRing, muzzleBore,
+        frontSight, frontDot, hammerPivot,
+      ];
+
+      const semiAutoGroup = new THREE.Group();
+      semiAutoGroup.visible = false;
+
+      // Machined lower tactical frame + Picatinny under-rail + extended magazine baseplate
+      const semiLowerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.118, 0.092, 0.66), darkSteelMat);
+      semiLowerFrame.position.set(0, 0.148, 0.31);
+      semiLowerFrame.castShadow = true;
+      semiAutoGroup.add(semiLowerFrame);
+
+      const beaverTail = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.055, 0.14), darkSteelMat);
+      beaverTail.position.set(0, 0.168, -0.04);
+      semiAutoGroup.add(beaverTail);
+
+      // Removable/visible steel magazine floorplate tucked cleanly at the base of the grip
+      const semiMag = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.042, 0.132), darkSteelMat);
+      semiMag.position.set(0, -0.20, -0.095);
+      semiMag.rotation.x = 0.36;
+      semiAutoGroup.add(semiMag);
+
+      // Fixed inner stainless barrel + visible gleaming brass cartridge seated inside the chamber!
+      const semiInnerBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.56, 14), darkSteelMat);
+      semiInnerBarrel.rotation.x = Math.PI / 2;
+      semiInnerBarrel.position.set(0, 0.215, 0.44);
+      semiAutoGroup.add(semiInnerBarrel);
+
+      const semiChamberBrass = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.125, 12), brassMat);
+      semiChamberBrass.rotation.x = Math.PI / 2;
+      semiChamberBrass.position.set(0, 0.222, 0.255);
+      semiAutoGroup.add(semiChamberBrass);
+
+      const semiMuzzleBore = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.026, 0.026, 0.02, 12),
+        new THREE.MeshBasicMaterial({ color: 0x050507 })
+      );
+      semiMuzzleBore.rotation.x = Math.PI / 2;
+      semiMuzzleBore.position.set(0, 0.215, 0.728);
+      semiAutoGroup.add(semiMuzzleBore);
+
+      // Animated Reciprocating Top Slide (blowback on shot + John Wick 2-hand slide rack on inspect!)
+      const semiSlideGroup = new THREE.Group();
+      const slideFront = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.118, 0.36), steelMat);
+      slideFront.position.set(0, 0.232, 0.54);
+      slideFront.castShadow = true;
+      const slideRear = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.118, 0.24), steelMat);
+      slideRear.position.set(0, 0.232, 0.075);
+      slideRear.castShadow = true;
+      // Left wall bridging across ejection port (keeps right-side ejection port cleanly OPEN so brass chamber gleams!)
+      const slideLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.118, 0.19), steelMat);
+      slideLeftWall.position.set(0.048, 0.232, 0.28);
+      const slideTopBridge = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.026, 0.19), steelMat);
+      slideTopBridge.position.set(0.035, 0.278, 0.28);
+      semiSlideGroup.add(slideFront, slideRear, slideLeftWall, slideTopBridge);
+
+      // Crisp tactical rear cocking serrations on both sides of slide
+      for (let si = 0; si < 5; si++) {
+        const sz = 0.015 + si * 0.032;
+        [-0.066, 0.066].forEach((sx) => {
+          const groove = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.078, 0.012), darkSteelMat);
+          groove.position.set(sx, 0.232, sz);
+          semiSlideGroup.add(groove);
+        });
+      }
+
+      // Sleek racing/mafia accent stripe along slide sides (for Crimson & Gold pistols)
+      const semiStripeMesh = new THREE.Group();
+      [-0.066, 0.066].forEach((sx) => {
+        const stBar = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.024, 0.42), crimsonAccentMat);
+        stBar.position.set(sx, 0.238, 0.46);
+        semiStripeMesh.add(stBar);
+      });
+      semiStripeMesh.visible = false;
+      semiSlideGroup.add(semiStripeMesh);
+
+      // Glowing neon cyan plasma energy rails along slide (for Laser Pistol!)
+      const laserRailMat = new THREE.MeshStandardMaterial({
+        color: 0x3ce8ff,
+        emissive: 0x16c8ff,
+        emissiveIntensity: 1.45,
+        roughness: 0.15,
+      });
+      const laserRailMesh = new THREE.Group();
+      [-0.067, 0.067].forEach((sx) => {
+        const lBar = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.022, 0.46), laserRailMat);
+        lBar.position.set(sx, 0.242, 0.45);
+        laserRailMesh.add(lBar);
+      });
+      laserRailMesh.visible = false;
+      semiSlideGroup.add(laserRailMesh);
+
+      // Tritium night iron sights on semi-auto slide
+      [-0.032, 0.032].forEach((sx) => {
+        const rPost = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.026, 0.028), darkSteelMat);
+        rPost.position.set(sx, 0.302, -0.02);
+        const rGlow = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 6), new THREE.MeshBasicMaterial({ color: 0x6dffb3 }));
+        rGlow.position.set(sx, 0.305, -0.035);
+        semiSlideGroup.add(rPost, rGlow);
+      });
+      const semiFrontSight = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.028, 0.042), darkSteelMat);
+      semiFrontSight.position.set(0, 0.304, 0.69);
+      const semiFrontDot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff6b6b }));
+      semiFrontDot.position.set(0, 0.312, 0.67);
+      semiSlideGroup.add(semiFrontSight, semiFrontDot);
+
+      semiAutoGroup.add(semiSlideGroup);
+
+      // Heavy Desert Eagle Compensator Muzzle Shroud (for Golden Deagle!)
+      const deagleCompMesh = new THREE.Group();
+      const dComp = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.145, 0.16), steelMat);
+      dComp.position.set(0, 0.220, 0.78);
+      const dVent1 = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.022, 0.045), darkSteelMat);
+      dVent1.position.set(0, 0.295, 0.76);
+      const dVent2 = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.022, 0.045), darkSteelMat);
+      dVent2.position.set(0, 0.295, 0.82);
+      deagleCompMesh.add(dComp, dVent1, dVent2);
+      deagleCompMesh.visible = false;
+      semiAutoGroup.add(deagleCompMesh);
+
+      root.add(semiAutoGroup);
+
+      // Matte-black cylindrical tactical suppressor (aligned cleanly to Silenced 9mm muzzle!)
       const suppressorMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.055, 0.48, 16),
-        new THREE.MeshStandardMaterial({ color: 0x161922, metalness: 0.55, roughness: 0.42 })
+        new THREE.CylinderGeometry(0.052, 0.052, 0.50, 16),
+        new THREE.MeshStandardMaterial({ color: 0x161922, metalness: 0.58, roughness: 0.38 })
       );
       suppressorMesh.rotation.x = Math.PI / 2;
-      suppressorMesh.position.set(0, 0.23, 1.06);
+      suppressorMesh.position.set(0, 0.215, 0.96);
       suppressorMesh.visible = false;
       root.add(suppressorMesh);
 
-      const laserTipMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.058, 12, 12),
-        new THREE.MeshStandardMaterial({ color: 0x2ad4ff, emissive: 0x19a8e6, emissiveIntensity: 1.0, roughness: 0.15 })
-      );
-      laserTipMesh.position.set(0, 0.23, 0.88);
+      // Under-barrel tactical laser sight unit + glowing cyan emitter lens (for Laser Pistol!)
+      const laserTipMesh = new THREE.Group();
+      const lHousing = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.052, 0.18), darkSteelMat);
+      lHousing.position.set(0, 0.115, 0.56);
+      const lLens = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), laserRailMat);
+      lLens.position.set(0, 0.115, 0.655);
+      laserTipMesh.add(lHousing, lLens);
       laserTipMesh.visible = false;
       root.add(laserTipMesh);
 
       return {
         root,
+        isSemiAuto: false,
+        revolverParts,
+        semiAutoGroup,
+        semiSlideGroup,
+        semiStripeMesh,
+        laserRailMesh,
+        deagleCompMesh,
         cylinderSwingPivot,
         cylinderGroup,
         triggerPivot,
@@ -1948,6 +2115,7 @@
         steelMat,
         darkSteelMat,
         walnutMat,
+        accentMat: crimsonAccentMat,
         suppressorMesh,
         laserTipMesh,
         colliderPoints,
@@ -4662,11 +4830,19 @@
       st.active = false;
 
       if (st.kind === "gun") {
-        // Close cylinder cleanly & drop revolver back onto the emerald felt with real 6-DOF rigid-body physics!
+        // Close cylinder or reset slide cleanly & drop pistol back onto the emerald felt with real 6-DOF rigid-body physics!
         this.cylinderSpinAnim.active = false;
         this.cylinderSpinAnim.timer = 0;
+        if (this.slideRackAnim) {
+          this.slideRackAnim.active = false;
+          this.slideRackAnim.timer = 0;
+        }
+        this._inspectSlidePullZ = 0;
         if (this.heroGun && this.heroGun.cylinderSwingPivot) {
           this.heroGun.cylinderSwingPivot.rotation.z = 0;
+        }
+        if (this.heroGun && this.heroGun.semiSlideGroup) {
+          this.heroGun.semiSlideGroup.position.z = 0;
         }
         this.fpsGunState = "AIMING";
         this.triggerDropToTable(false);
@@ -4939,6 +5115,9 @@
             this.fpsRecoilYaw.impulse((Math.random() - 0.5) * 0.07);
             this.fpsRecoilBack.impulse(0.24);
             this.muzzleFlashTimer = 0.085;
+            if (this.heroGun && this.heroGun.isSemiAuto) {
+              this.slideBlowback = 1.0;
+            }
 
             const muzzleWorld = new THREE.Vector3();
             this.heroGun.muzzleAnchor.getWorldPosition(muzzleWorld);
@@ -5142,13 +5321,64 @@
         st.posSpring.target.copy(inspectTarget);
         const curPos = st.posSpring.step(dt);
 
-        // Step Juicy Tactile Swing-Out Roulette Cylinder Spin & Snap-Shut Animation (2-Handed ONLY)!
+        // Step Juicy Tactile 2-Handed Weapon Inspection Action:
+        //  - Revolver: Swing-Out 6-Chamber Roulette Cylinder Spin & Snap-Shut!
+        //  - Semi-Auto Pistols: John-Wick Slide Pull-Back Press Check (exposes gleaming brass round!) & Forward Slam!
         let cylSwingAngle = 0;
+        let slidePullZ = 0;
         let gunRollKick = 0;
         let spinAddYaw = 0;
         let spinAddPitch = 0;
         let spinTremor = 0;
-        if (this.cylinderSpinAnim && this.cylinderSpinAnim.active) {
+
+        if (this.slideRackAnim && this.slideRackAnim.active) {
+          this.slideRackAnim.timer = Math.max(0, this.slideRackAnim.timer - dt);
+          const p = 1 - this.slideRackAnim.timer / this.slideRackAnim.duration;
+          const ease = (v) => v * v * (3 - 2 * v);
+          if (p < 0.26) {
+            // Tilt pistol cleanly toward viewer to admire ejection port & serrations
+            const k = ease(p / 0.26);
+            spinAddYaw = 0.36 * k;
+            spinAddPitch = 0.14 * k;
+            gunRollKick = 0.24 * k;
+          } else if (p < 0.56) {
+            // Left paw grips serrations & pulls slide back exposing the brass cartridge!
+            const k = ease((p - 0.26) / 0.30);
+            slidePullZ = -0.155 * k;
+            spinAddYaw = 0.36 + 0.06 * k;
+            spinAddPitch = 0.14 - 0.04 * k;
+            gunRollKick = 0.24 + 0.05 * k;
+            if (!this.slideRackAnim.pullPlayed && k > 0.08) {
+              this.slideRackAnim.pullPlayed = true;
+              if (window.patiAudio && window.patiAudio.playSlideRackPull) window.patiAudio.playSlideRackPull();
+            }
+          } else if (p < 0.72) {
+            // Hold open briefly so the player clearly sees the gleaming chambered brass round!
+            slidePullZ = -0.155;
+            spinAddYaw = 0.42;
+            spinAddPitch = 0.10;
+            gunRollKick = 0.29;
+          } else if (p < 0.86) {
+            // Crisp spring-loaded forward SLAM locking the chamber!
+            const k = ease((p - 0.72) / 0.14);
+            slidePullZ = -0.155 * (1 - k);
+            spinAddYaw = 0.42 * (1 - k);
+            spinAddPitch = 0.10 * (1 - k);
+            gunRollKick = 0.29 * (1 - k) - 0.22 * Math.sin(k * Math.PI);
+            if (!this.slideRackAnim.slamPlayed && k > 0.55) {
+              this.slideRackAnim.slamPlayed = true;
+              this.fpsRecoilPitch.impulse(0.016);
+              if (window.patiAudio && window.patiAudio.playSlideRackSlam) window.patiAudio.playSlideRackSlam();
+            }
+          } else {
+            slidePullZ = 0;
+            gunRollKick = 0;
+          }
+          if (this.slideRackAnim.timer <= 0) {
+            this.slideRackAnim.active = false;
+            slidePullZ = 0;
+          }
+        } else if (this.cylinderSpinAnim && this.cylinderSpinAnim.active) {
           this.cylinderSpinAnim.timer = Math.max(0, this.cylinderSpinAnim.timer - dt);
           const p = 1 - this.cylinderSpinAnim.timer / this.cylinderSpinAnim.duration;
           const ease = (v) => v * v * (3 - 2 * v);
@@ -5213,6 +5443,7 @@
         if (this.heroGun && this.heroGun.cylinderSwingPivot) {
           this.heroGun.cylinderSwingPivot.rotation.z = cylSwingAngle;
         }
+        this._inspectSlidePullZ = slidePullZ;
 
         const baseQ = this.camera.quaternion.clone();
         const spinQ = new THREE.Quaternion().setFromEuler(
@@ -5644,7 +5875,39 @@
         let leftLookTarget = new THREE.Vector3(0.25, 0.15, 0.8);
         let leftRoll = 0.22;
 
-        if (inspectingGun && this.cylinderSpinAnim && this.cylinderSpinAnim.active && this.myWounds < 2) {
+        if (inspectingGun && this.slideRackAnim && this.slideRackAnim.active && this.myWounds < 2) {
+          // Left paw reaches cleanly from the outer-left onto the semi-auto slide serrations, racks it back, then releases!
+          const p = 1 - this.slideRackAnim.timer / this.slideRackAnim.duration;
+          const slideWorld = new THREE.Vector3();
+          if (this.heroGun && this.heroGun.semiSlideGroup) {
+            this.heroGun.semiSlideGroup.getWorldPosition(slideWorld);
+          } else {
+            slideWorld.copy(camPos).addScaledVector(camFwd, 1.35);
+          }
+          let sideOffset = -0.32;
+          let vertOffset = 0.14;
+          let fwdOffset = -0.06;
+          if (p >= 0.22 && p < 0.72) {
+            // Pulls slide rearward in lockstep with slidePullZ!
+            const pullK = Math.min(1, Math.max(0, (p - 0.26) / 0.30));
+            sideOffset = -0.18 + pullK * 0.08;
+            vertOffset = 0.10;
+            fwdOffset = -0.04 - pullK * 0.11;
+          } else if (p >= 0.72) {
+            sideOffset = -0.40;
+            vertOffset = -0.20;
+            fwdOffset = -0.10;
+          }
+          this.leftPawPosSpring.target.copy(
+            slideWorld
+              .clone()
+              .addScaledVector(camRight, sideOffset)
+              .addScaledVector(camUp, vertOffset)
+              .addScaledVector(camFwd, fwdOffset)
+          );
+          leftLookTarget = slideWorld.clone().addScaledVector(camRight, 0.12);
+          leftRoll = 1.32;
+        } else if (inspectingGun && this.cylinderSpinAnim && this.cylinderSpinAnim.active && this.myWounds < 2) {
           // Left paw approaches strictly from the OUTER-LEFT & BELOW the swung-out cylinder (ZERO sight/barrel clipping!),
           // flick-spins the open 6-chamber bullet drum, then pushes it cleanly SNAP SHUT!
           const p = 1 - this.cylinderSpinAnim.timer / this.cylinderSpinAnim.duration;
@@ -5786,6 +6049,16 @@
       this.heroGun.cylinderGroup.rotation.z = cylAngle;
       this.heroGun.triggerPivot.rotation.x = -triggerAmt * 0.48;
       this.heroGun.hammerPivot.rotation.x = -hammerAmt * 0.72;
+
+      // Semi-auto slide blowback decay + 2-hand press-check inspect pull
+      if (this.slideBlowback > 0) {
+        this.slideBlowback = Math.max(0, this.slideBlowback - dt * 11.5);
+      }
+      if (this.heroGun.semiSlideGroup) {
+        const blowZ = -(this.slideBlowback || 0) * 0.145;
+        const inspZ = inspectingGun ? (this._inspectSlidePullZ || 0) : 0;
+        this.heroGun.semiSlideGroup.position.z = Math.min(blowZ, inspZ);
+      }
 
       // Muzzle flash decay
       if (this.muzzleFlashTimer > 0) {
@@ -6137,8 +6410,14 @@
 
     triggerCylinderRouletteSpin() {
       if (!this.inspectState.active || this.inspectState.kind !== "gun") return;
-      // Strict 1-hand rule: if left arm is severed (wounds >= 2), player CANNOT swing open & spin the cylinder — inspect only!
+      // Strict 1-hand rule: if left arm is severed (wounds >= 2), player CANNOT perform 2-hand cylinder spin or slide rack — inspect only!
       if (this.myWounds >= 2) return;
+      if (this.heroGun && this.heroGun.isSemiAuto) {
+        if (this.slideRackAnim && this.slideRackAnim.active) return;
+        this.slideRackAnim = { active: true, timer: 1.55, duration: 1.55, pullPlayed: false, slamPlayed: false };
+        this.fpsRecoilPitch.impulse(0.008);
+        return;
+      }
       if (this.cylinderSpinAnim && this.cylinderSpinAnim.active) return;
       this.cylinderFreeAngle = this.cylinderTargetAngle;
       this._lastCylinderRatchetIdx = Math.floor(this.cylinderFreeAngle / (Math.PI / 3));
@@ -6151,7 +6430,8 @@
     applyGraphicsQuality(mode) {
       if (!this.renderer) return;
       const perf = mode === "perf";
-      const maxDpr = perf ? 0.85 : 1.5;
+      const w = Math.max(300, this.container ? this.container.clientWidth : 1280);
+      const maxDpr = perf ? 0.85 : w >= 2560 ? 1.25 : 1.5;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       this.renderer.shadowMap.enabled = !perf;
       if (this.tableSpotLight) this.tableSpotLight.castShadow = !perf;
@@ -6173,10 +6453,17 @@
       const aspect = w / h;
       this.camera.aspect = aspect;
       if (this.cameraMode === "fps") {
-        const idealFov = aspect < 1.25 ? 66 : 60;
+        // Universal auto-scaling FOV for EVERY PC monitor: 4:3 (68°), 16:10 (61°), 16:9 (58°), 21:9 ultrawide (52°)!
+        const idealFov =
+          aspect < 1.38 ? 68 :
+          aspect < 1.55 ? 64 :
+          aspect < 1.72 ? 61 :
+          aspect > 2.05 ? 52 : 58;
         this.targetFpsFov = idealFov;
         this.fpsFov = idealFov;
         this.camera.fov = idealFov;
+      } else {
+        this.camera.fov = aspect < 1.38 ? 48 : aspect > 2.05 ? 38 : 42;
       }
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);

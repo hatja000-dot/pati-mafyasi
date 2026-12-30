@@ -94,6 +94,9 @@
       settings_cam_fps: "First Person (FPS)",
       settings_cam_table: "Table Overview",
       settings_sound: "Sound Effects",
+      settings_display: "Display Mode",
+      settings_fullscreen: "Fullscreen (F11)",
+      settings_windowed: "Windowed",
       settings_close: "Done",
 
       // Character & Lobby
@@ -242,6 +245,9 @@
       settings_cam_fps: "Birinci Şahıs (FPS)",
       settings_cam_table: "Masa Görünümü",
       settings_sound: "Ses Efektleri",
+      settings_display: "Ekran Modu",
+      settings_fullscreen: "Tam Ekran (F11)",
+      settings_windowed: "Pencere",
       settings_close: "Tamam",
 
       // Character & Lobby
