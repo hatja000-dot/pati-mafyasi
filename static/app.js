@@ -317,77 +317,100 @@ function getSelectedHomeGame() {
   );
 }
 
-const HOME_MODE_ART = {
-  pati_mafyasi: {
-    img: "/assets/pati-mafyasi-board.jpg",
-    logoHtml: `PATİ <span>MAFYASI</span>`,
-    logoClass: "style-noir",
-    tag: "BLÖF",
-    genre: "CA$H 'N GUNS · BLÖF & ÇIKARIM",
-  },
-  havpoly: {
-    img: "/assets/havpoly-board.jpg",
-    logoHtml: `HAV<span>POLY</span>`,
-    logoClass: "style-pop",
-    tag: "TİCARET",
-    genre: "MONOPOLY · EMLAK & KEMİK",
-  },
-};
+function _t(key, fallback = "") {
+  return window.BatuI18n ? window.BatuI18n.t(key, fallback) : fallback || key;
+}
 
-const COMING_SOON_MODES = [
-  {
-    id: "pati_yarisi",
-    name: "Pati Yarışı",
-    img: "/assets/pati-yarisi-board.jpg",
-    logoHtml: `PATİ <span>YARIŞI</span>`,
-    logoClass: "style-race",
-    players: "2–8 Oyuncu",
-    tag: "YARIŞ",
-    genre: "ARCADE KART YARIŞI",
-    desc: "Neon pistlerde turbo drift at, kemik roketlerini ateşle ve bitiş çizgisini ilk geçen pati ol.",
-  },
-  {
-    id: "kemik_avi",
-    name: "Kemik Avı",
-    img: "/assets/kemik-avi-board.jpg",
-    logoHtml: `KEMİK <span>AVI</span>`,
-    logoClass: "style-lime",
-    players: "4–10 Oyuncu",
-    tag: "PARTİ",
-    genre: "KAOTİK PARTİ ARENASI",
-    desc: "Uçan parkurlarda zıpla, rakiplerini it ve altın kemik sandığını kapan ilk takım ol.",
-  },
-];
+function getLocalizedGameInfo(gameId, rawGame = null) {
+  const isTr = window.BatuI18n && window.BatuI18n.getLang() === "tr";
+  if (gameId === "havpoly") {
+    return {
+      name: isTr ? "HavPoly" : "HavPoly",
+      title: _t("title_hp", "HAVPOLY"),
+      logoHtml: `HAV<span>POLY</span>`,
+      logoClass: "style-pop",
+      img: "/assets/havpoly-board.jpg",
+      tag: _t("tag_trade", "TRADE"),
+      genre: _t("genre_hp", "MONOPOLY · PROPERTY & BONES"),
+      desc: _t("desc_hp", rawGame?.description || ""),
+    };
+  }
+  return {
+    name: isTr ? "Pati Mafyası" : "Paw Mafia",
+    title: _t("title_pm", "PAW MAFIA"),
+    logoHtml: isTr ? `PATİ <span>MAFYASI</span>` : `PAW <span>MAFIA</span>`,
+    logoClass: "style-noir",
+    img: "/assets/pati-mafyasi-board.jpg",
+    tag: _t("tag_bluff", "BLUFF"),
+    genre: _t("genre_pm", "CA$H 'N GUNS · BLUFF & DEDUCTION"),
+    desc: _t("desc_pm", rawGame?.description || ""),
+  };
+}
+
+function getComingSoonModes() {
+  const isTr = window.BatuI18n && window.BatuI18n.getLang() === "tr";
+  const pSuf = _t("players_suffix", "Players");
+  return [
+    {
+      id: "pati_yarisi",
+      name: isTr ? "Pati Yarışı" : "Paw Racing",
+      title: _t("title_pr", "PAW RACING"),
+      img: "/assets/pati-yarisi-board.jpg",
+      logoHtml: isTr ? `PATİ <span>YARIŞI</span>` : `PAW <span>RACING</span>`,
+      logoClass: "style-race",
+      players: `2–8 ${pSuf}`,
+      tag: _t("tag_race", "RACE"),
+      genre: _t("genre_pr", "ARCADE KART RACING"),
+      desc: _t("desc_pr", ""),
+    },
+    {
+      id: "kemik_avi",
+      name: isTr ? "Kemik Avı" : "Bone Hunt",
+      title: _t("title_bh", "BONE HUNT"),
+      img: "/assets/kemik-avi-board.jpg",
+      logoHtml: isTr ? `KEMİK <span>AVI</span>` : `BONE <span>HUNT</span>`,
+      logoClass: "style-lime",
+      players: `4–10 ${pSuf}`,
+      tag: _t("tag_party", "PARTY"),
+      genre: _t("genre_bh", "CHAOTIC PARTY ARENA"),
+      desc: _t("desc_bh", ""),
+    },
+  ];
+}
 
 function renderHomeGamePicker() {
   const grid = $("home-games-grid");
   if (!grid) return;
 
+  const pSuf = _t("players_suffix", "Players");
+  const soonBadge = _t("soon_badge", "SOON");
+  const comingSoonModes = getComingSoonModes();
+
   const playableCards = state.gamesCatalog.map((g) => {
-    const art = HOME_MODE_ART[g.id] || HOME_MODE_ART.pati_mafyasi;
-    const sel = g.id === state.selectedHomeGameMode;
+    const loc = getLocalizedGameInfo(g.id, g);
+    const sel = g.id === state.selectedHomeGameMode && !state.selectedHomePreviewSoon;
     return `
       <button type="button" class="aso-mode-tile ${sel ? "selected" : ""}" data-home-game="${g.id}">
         <div class="aso-tile-box">
-          <img class="aso-tile-img" src="${art.img}" alt="${escapeHtml(g.name)}" />
+          <img class="aso-tile-img" src="${loc.img}" alt="${escapeHtml(loc.name)}" />
           <div class="aso-tile-scrim"></div>
           <span class="aso-tile-badge">BATU</span>
-          <div class="aso-tile-logo ${art.logoClass}">${art.logoHtml}</div>
+          <div class="aso-tile-logo ${loc.logoClass}">${loc.logoHtml}</div>
           <span class="aso-tile-more" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18" cy="12" r="2.2"/></svg>
           </span>
         </div>
         <div class="aso-tile-foot">
-          <div class="aso-tile-name">${escapeHtml(g.name)}</div>
+          <div class="aso-tile-name">${escapeHtml(loc.name)}</div>
           <div class="aso-tile-meta">
-            <span>${g.min_players}–${g.max_players} Oyuncu</span>
-            <span class="aso-tile-tag">${art.tag}</span>
+            <span>${g.min_players}–${g.max_players} ${pSuf}</span>
+            <span class="aso-tile-tag">${loc.tag}</span>
           </div>
         </div>
       </button>`;
   });
 
-  const soonCards = COMING_SOON_MODES.map((m) => {
+  const soonCards = comingSoonModes.map((m) => {
     const sel = m.id === state.selectedHomePreviewSoon;
     return `
       <button type="button" class="aso-mode-tile locked ${sel ? "selected" : ""}" data-soon-game="${m.id}">
@@ -395,7 +418,7 @@ function renderHomeGamePicker() {
           <img class="aso-tile-img" src="${m.img}" alt="${escapeHtml(m.name)}" />
           <div class="aso-tile-scrim"></div>
           <span class="aso-tile-badge">BATU</span>
-          <span class="aso-tile-soon">YAKINDA</span>
+          <span class="aso-tile-soon">${soonBadge}</span>
           <div class="aso-tile-logo ${m.logoClass}">${m.logoHtml}</div>
           <span class="aso-tile-more" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18" cy="12" r="2.2"/></svg>
@@ -442,9 +465,9 @@ function renderHomeGamePicker() {
     });
   });
 
-  // Update Hero Backdrop & Hero Copy
+  // Update Hero Backdrop & Hero Copy (100% localized EN/TR!)
   const soonObj = state.selectedHomePreviewSoon
-    ? COMING_SOON_MODES.find((m) => m.id === state.selectedHomePreviewSoon)
+    ? comingSoonModes.find((m) => m.id === state.selectedHomePreviewSoon)
     : null;
   const cur = getSelectedHomeGame();
   const activeBgId = soonObj ? soonObj.id : (cur ? cur.id : "pati_mafyasi");
@@ -456,25 +479,25 @@ function renderHomeGamePicker() {
   const btnNext = $("btn-step1-next");
   if (soonObj) {
     if ($("home-hero-genre")) $("home-hero-genre").textContent = soonObj.genre;
-    if ($("home-hero-title")) $("home-hero-title").textContent = soonObj.name.toUpperCase();
+    if ($("home-hero-title")) $("home-hero-title").textContent = soonObj.title;
     if ($("home-hero-desc")) $("home-hero-desc").textContent = soonObj.desc;
     if ($("home-hero-players")) $("home-hero-players").textContent = soonObj.players;
     if (btnNext) {
       btnNext.disabled = true;
-      btnNext.textContent = "YAKINDA GELİYOR";
+      btnNext.textContent = _t("coming_soon", "COMING SOON");
     }
   } else if (cur) {
-    const art = HOME_MODE_ART[cur.id] || HOME_MODE_ART.pati_mafyasi;
-    if ($("home-hero-genre")) $("home-hero-genre").textContent = art.genre;
-    if ($("home-hero-title")) $("home-hero-title").textContent = cur.name.toUpperCase();
-    if ($("home-hero-desc")) $("home-hero-desc").textContent = cur.description || cur.subtitle || "";
-    if ($("home-hero-players")) $("home-hero-players").textContent = `${cur.min_players}–${cur.max_players} Oyuncu`;
+    const loc = getLocalizedGameInfo(cur.id, cur);
+    if ($("home-hero-genre")) $("home-hero-genre").textContent = loc.genre;
+    if ($("home-hero-title")) $("home-hero-title").textContent = loc.title;
+    if ($("home-hero-desc")) $("home-hero-desc").textContent = loc.desc;
+    if ($("home-hero-players")) $("home-hero-players").textContent = `${cur.min_players}–${cur.max_players} ${pSuf}`;
     if (btnNext) {
       btnNext.disabled = false;
-      btnNext.innerHTML = `DEVAM ET <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
+      btnNext.innerHTML = `${_t("continue_btn", "CONTINUE")} <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
     }
     const createTitle = $("home-create-title");
-    if (createTitle) createTitle.textContent = cur.name.toUpperCase();
+    if (createTitle) createTitle.textContent = loc.title;
     updateHomePlayerSummaries();
   }
 }
@@ -482,12 +505,13 @@ function renderHomeGamePicker() {
 function updateHomePlayerSummaries() {
   const cur = getSelectedHomeGame();
   const rawName = ($("input-name")?.value || "").trim();
-  const displayName = rawName || (window.AsoStudio ? window.AsoStudio.account.name : "Aso");
+  const displayName = rawName || (window.AsoStudio ? window.AsoStudio.account.name : "Batu");
   const cosSummary = window.AsoStudio ? window.AsoStudio.getSummaryText() : "";
 
   const pass = $("step3-player-pass");
   if (pass && cur) {
-    pass.textContent = `${displayName} · ${cur.name}${cosSummary ? " · " + cosSummary : ""}`;
+    const loc = getLocalizedGameInfo(cur.id, cur);
+    pass.textContent = `${displayName} · ${loc.name}${cosSummary ? " · " + cosSummary : ""}`;
   }
 }
 
@@ -531,12 +555,13 @@ function renderLobby() {
   const minP = meta.min_players || 4;
   const maxP = meta.max_players || 8;
 
+  const locMeta = getLocalizedGameInfo(g.game_mode, meta);
   $("lobby-room-code").textContent = g.code;
   $("lobby-player-count").textContent = g.players.length;
   $("lobby-max-players").textContent = maxP;
   $("lobby-min-badge").textContent = `${minP}–${maxP}`;
-  $("lobby-game-title").textContent = `${meta.icon || ""} ${meta.name}`;
-  $("lobby-players-heading").textContent = "Oyuncular";
+  $("lobby-game-title").textContent = `${meta.icon || ""} ${locMeta.name}`;
+  $("lobby-players-heading").textContent = _t("lobby_players_heading", "Players");
 
   // Game Mode Switcher bar in Lobby
   const switcher = $("lobby-mode-switcher");
@@ -544,11 +569,12 @@ function renderLobby() {
     switcher.innerHTML = state.gamesCatalog
       .map((gm) => {
         const active = gm.id === g.game_mode;
+        const gmLoc = getLocalizedGameInfo(gm.id, gm);
         return `
           <button class="btn ${active ? "btn-gold" : "btn-ghost"} lobby-mode-btn"
                   data-switch-mode="${gm.id}"
                   ${!isHost || active ? "disabled" : ""}>
-            <span>${gm.icon} ${escapeHtml(gm.name)}</span>
+            <span>${gm.icon} ${escapeHtml(gmLoc.name)}</span>
           </button>`;
       })
       .join("");
@@ -590,20 +616,21 @@ function renderLobby() {
     .map((p) => {
       const badges = [];
       if (p.is_king || (g.prev_winner_id && p.id === g.prev_winner_id)) {
-        badges.push(`<span class="pill pill-gold">🏆 Kral Koltuğu</span>`);
+        badges.push(`<span class="pill pill-gold">${_t("king_throne_badge", "🏆 Royal Throne")}</span>`);
       }
-      if (p.is_host) badges.push(`<span class="pill pill-gold">👑 Kurucu</span>`);
-      if (p.is_bot) badges.push(`<span class="pill">🤖 Bot</span>`);
-      if (me && p.id === me.id) badges.push(`<span class="pill">Sen</span>`);
+      if (p.is_host) badges.push(`<span class="pill pill-gold">${_t("host_badge", "👑 Host")}</span>`);
+      if (p.is_bot) badges.push(`<span class="pill">${_t("bot_badge", "🤖 Bot")}</span>`);
+      if (me && p.id === me.id) badges.push(`<span class="pill">${_t("you_badge", "You")}</span>`);
       const canKick = isHost && p.id !== me.id;
       const cosTags = [];
       if (p.cosmetics && window.AsoStudio) {
+        const isTr = window.BatuI18n && window.BatuI18n.getLang() === "tr";
         const coat = window.AsoStudio.CAT_COATS[p.cosmetics.fur];
-        if (coat) cosTags.push(coat.label);
+        if (coat) cosTags.push(isTr ? coat.label : (coat.enLabel || coat.label));
         const addCos = (id) => {
           if (!id || id.endsWith("-none")) return;
           const item = window.AsoStudio.COSMETICS.find((x) => x.id === id);
-          if (item) cosTags.push(item.name);
+          if (item) cosTags.push(isTr ? item.name : (item.enName || item.name));
         };
         addCos(p.cosmetics.hat);
         addCos(p.cosmetics.outfit);
@@ -634,7 +661,7 @@ function renderLobby() {
   $("lobby-guest-wait").classList.toggle("hidden", isHost);
   $("btn-add-bot").disabled = g.players.length >= maxP;
   $("btn-start-game").disabled = g.players.length < minP || g.players.length > maxP;
-  $("btn-start-game").textContent = "🚀 Başlat";
+  $("btn-start-game").textContent = `🚀 ${_t("start_game", "Start Game")}`;
 
   // Dynamic game-specific settings panel
   $("lobby-settings-pati_mafyasi").classList.toggle("hidden", g.game_mode !== "pati_mafyasi");
@@ -1624,7 +1651,9 @@ async function createRoom() {
     saveSession();
     applyGameState(res.state);
     connectSSE();
-    showToast(`${cur ? cur.name : "Oyun"} lobisi kuruldu! Kod: ${res.code}`);
+    const locCur = cur ? getLocalizedGameInfo(cur.id, cur) : null;
+    const isTr = window.BatuI18n && window.BatuI18n.getLang() === "tr";
+    showToast(isTr ? `${locCur ? locCur.name : "Oyun"} lobisi kuruldu! Kod: ${res.code}` : `${locCur ? locCur.name : "Game"} lobby created! Code: ${res.code}`);
   } catch (err) {
     showToast(err.message, true);
   }
@@ -1958,6 +1987,8 @@ async function init() {
     btn.addEventListener("click", () => {
       if (window.BatuI18n) window.BatuI18n.setLang(btn.dataset.setLang);
       syncSettingsModalUI();
+      renderHomeGamePicker();
+      if (window.AsoStudio && window.AsoStudio.refreshLang) window.AsoStudio.refreshLang();
       if (state.scene3d && state.scene3d.forceRebuildLanguageCards) {
         state.scene3d.forceRebuildLanguageCards();
       }

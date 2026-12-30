@@ -6,55 +6,64 @@
   const STORAGE_KEY = "aso_boardgame_account_prod_v1";
 
   const CAT_COATS = {
-    tabby:   { label: "Tekir",       avatarId: "don_tekir" },
-    tuxedo:  { label: "Smokin",      avatarId: "kara_pence" },
-    siamese: { label: "Siyam",       avatarId: "madam_siyam" },
-    british: { label: "British Gri", avatarId: "duman_reis" },
-    van:     { label: "Van Kedisi",  avatarId: "pamuk_pasa" },
+    tabby:   { label: "Tekir",       enLabel: "Tabby",       avatarId: "don_tekir" },
+    tuxedo:  { label: "Smokin",      enLabel: "Tuxedo",      avatarId: "kara_pence" },
+    siamese: { label: "Siyam",       enLabel: "Siamese",     avatarId: "madam_siyam" },
+    british: { label: "British Gri", enLabel: "British Gray",avatarId: "duman_reis" },
+    van:     { label: "Van Kedisi",  enLabel: "Turkish Van", avatarId: "pamuk_pasa" },
   };
+
+  function isTrLang() {
+    return window.BatuI18n && window.BatuI18n.getLang() === "tr";
+  }
+
+  function itemDisplayName(item) {
+    if (!item) return "";
+    return isTrLang() ? item.name : (item.enName || item.name);
+  }
 
   const COSMETICS = [
     // HATS
-    { id: "hat-none",   cat: "hat", name: "Şapkasız",       price: 0,   icon: "none" },
-    { id: "fedora",     cat: "hat", name: "Fötr Şapka",     price: 120, icon: "fedora" },
-    { id: "beanie",     cat: "hat", name: "Örgü Bere",      price: 80,  icon: "beanie" },
-    { id: "beret",      cat: "hat", name: "Ressam Beresi",  price: 95,  icon: "beret" },
-    { id: "cowboy",     cat: "hat", name: "Kovboy Şapkası", price: 140, icon: "cowboy" },
-    { id: "captain",    cat: "hat", name: "Kaptan Şapkası", price: 150, icon: "captain" },
-    { id: "headphones", cat: "hat", name: "Kulaklık",       price: 130, icon: "headphones" },
-    { id: "tophat",     cat: "hat", name: "Silindir Şapka", price: 200, icon: "tophat" },
-    { id: "crown",      cat: "hat", name: "Altın Taç",      price: 250, icon: "crown" },
+    { id: "hat-none",   cat: "hat", name: "Şapkasız",       enName: "No Hat",         price: 0,   icon: "none" },
+    { id: "fedora",     cat: "hat", name: "Fötr Şapka",     enName: "Noir Fedora",    price: 120, icon: "fedora" },
+    { id: "beanie",     cat: "hat", name: "Örgü Bere",      enName: "Knit Beanie",    price: 80,  icon: "beanie" },
+    { id: "beret",      cat: "hat", name: "Ressam Beresi",  enName: "Velvet Beret",   price: 95,  icon: "beret" },
+    { id: "cowboy",     cat: "hat", name: "Kovboy Şapkası", enName: "Outlaw Hat",     price: 140, icon: "cowboy" },
+    { id: "captain",    cat: "hat", name: "Kaptan Şapkası", enName: "Captain Cap",    price: 150, icon: "captain" },
+    { id: "headphones", cat: "hat", name: "Kulaklık",       enName: "Headphones",     price: 130, icon: "headphones" },
+    { id: "tophat",     cat: "hat", name: "Silindir Şapka", enName: "Top Hat",        price: 200, icon: "tophat" },
+    { id: "crown",      cat: "hat", name: "Altın Taç",      enName: "Golden Crown",   price: 250, icon: "crown" },
 
     // OUTFITS
-    { id: "outfit-none", cat: "outfit", name: "Klasik Takım",   price: 0,   icon: "none" },
-    { id: "bowtie",      cat: "outfit", name: "Kırmızı Papyon", price: 60,  icon: "bowtie" },
-    { id: "tie",         cat: "outfit", name: "Kravat & Yaka",  price: 85,  icon: "tie" },
-    { id: "scarf",       cat: "outfit", name: "Kış Atkısı",     price: 90,  icon: "scarf" },
-    { id: "varsity",     cat: "outfit", name: "Kolej Ceketi",   price: 160, icon: "vest" },
-    { id: "leather",     cat: "outfit", name: "Deri Ceket",     price: 170, icon: "leather" },
-    { id: "coat",        cat: "outfit", name: "Mafya Trençkotu",price: 210, icon: "coat" },
-    { id: "cape",        cat: "outfit", name: "Kral Pelerini",  price: 240, icon: "cape" },
+    { id: "outfit-none", cat: "outfit", name: "Klasik Takım",    enName: "Classic Suit",    price: 0,   icon: "none" },
+    { id: "bowtie",      cat: "outfit", name: "Kırmızı Papyon",  enName: "Crimson Bowtie",  price: 60,  icon: "bowtie" },
+    { id: "tie",         cat: "outfit", name: "Kravat & Yaka",   enName: "Mobster Tie",     price: 85,  icon: "tie" },
+    { id: "scarf",       cat: "outfit", name: "Kış Atkısı",      enName: "Winter Scarf",    price: 90,  icon: "scarf" },
+    { id: "varsity",     cat: "outfit", name: "Kolej Ceketi",    enName: "Varsity Jacket",  price: 160, icon: "vest" },
+    { id: "leather",     cat: "outfit", name: "Deri Ceket",      enName: "Leather Jacket",  price: 170, icon: "leather" },
+    { id: "coat",        cat: "outfit", name: "Mafya Trençkotu", enName: "Mafia Trenchcoat",price: 210, icon: "coat" },
+    { id: "cape",        cat: "outfit", name: "Kral Pelerini",   enName: "Royal Cape",      price: 240, icon: "cape" },
 
     // ACCESSORIES
-    { id: "sunglasses",   cat: "acc", slot: "eyes",  name: "Güneş Gözlüğü",    price: 90,  icon: "glasses" },
-    { id: "roundglasses", cat: "acc", slot: "eyes",  name: "Dedektif Gözlüğü", price: 75,  icon: "round" },
-    { id: "monocle",      cat: "acc", slot: "eyes",  name: "Altın Monokl",     price: 115, icon: "monocle" },
-    { id: "eyepatch",     cat: "acc", slot: "eyes",  name: "Korsan Bandı",     price: 85,  icon: "eyepatch" },
-    { id: "pipe",         cat: "acc", slot: "mouth", name: "Klasik Pipo",      price: 110, icon: "pipe" },
-    { id: "rose",         cat: "acc", slot: "mouth", name: "Kırmızı Gül",      price: 70,  icon: "rose" },
-    { id: "watch",        cat: "acc", slot: "wrist", name: "Altın Saat",       price: 130, icon: "watch" },
-    { id: "chain",        cat: "acc", slot: "neck",  name: "Altın Zincir",     price: 100, icon: "chain" },
-    { id: "earring",      cat: "acc", slot: "ear",   name: "Altın Küpe",       price: 65,  icon: "earring" },
-    { id: "backpack",     cat: "acc", slot: "back",  name: "Sırt Çantası",     price: 155, icon: "backpack" },
+    { id: "sunglasses",   cat: "acc", slot: "eyes",  name: "Güneş Gözlüğü",    enName: "Shades",          price: 90,  icon: "glasses" },
+    { id: "roundglasses", cat: "acc", slot: "eyes",  name: "Dedektif Gözlüğü", enName: "Detective Specs", price: 75,  icon: "round" },
+    { id: "monocle",      cat: "acc", slot: "eyes",  name: "Altın Monokl",     enName: "Gold Monocle",    price: 115, icon: "monocle" },
+    { id: "eyepatch",     cat: "acc", slot: "eyes",  name: "Korsan Bandı",     enName: "Eyepatch",        price: 85,  icon: "eyepatch" },
+    { id: "pipe",         cat: "acc", slot: "mouth", name: "Klasik Pipo",      enName: "Classic Pipe",    price: 110, icon: "pipe" },
+    { id: "rose",         cat: "acc", slot: "mouth", name: "Kırmızı Gül",      enName: "Red Rose",        price: 70,  icon: "rose" },
+    { id: "watch",        cat: "acc", slot: "wrist", name: "Altın Saat",       enName: "Gold Watch",      price: 130, icon: "watch" },
+    { id: "chain",        cat: "acc", slot: "neck",  name: "Altın Zincir",     enName: "Gold Chain",      price: 100, icon: "chain" },
+    { id: "earring",      cat: "acc", slot: "ear",   name: "Altın Küpe",       enName: "Gold Earring",    price: 65,  icon: "earring" },
+    { id: "backpack",     cat: "acc", slot: "back",  name: "Sırt Çantası",     enName: "Heist Pack",      price: 155, icon: "backpack" },
 
     // PISTOLS ONLY
-    { id: "weapon-none",     cat: "weapon", name: "Boş Pati",      price: 0,   icon: "none" },
-    { id: "pistol-classic",  cat: "weapon", name: "Altıpatlar",    price: 120, icon: "pistolClassic" },
-    { id: "pistol-chrome",   cat: "weapon", name: "Krom 9mm",      price: 140, icon: "pistolChrome" },
-    { id: "pistol-silenced", cat: "weapon", name: "Susturuculu",   price: 160, icon: "pistolSilenced" },
-    { id: "pistol-crimson",  cat: "weapon", name: "Kırmızı Mafya", price: 185, icon: "pistolCrimson" },
-    { id: "pistol-laser",    cat: "weapon", name: "Lazer Tabanca", price: 210, icon: "pistolLaser" },
-    { id: "pistol-gold",     cat: "weapon", name: "Altın Tabanca", price: 260, icon: "pistolGold" },
+    { id: "weapon-none",     cat: "weapon", name: "Boş Pati",      enName: "Empty Paw",      price: 0,   icon: "none" },
+    { id: "pistol-classic",  cat: "weapon", name: "Altıpatlar",    enName: "Classic .38",    price: 120, icon: "pistolClassic" },
+    { id: "pistol-chrome",   cat: "weapon", name: "Krom 9mm",      enName: "Chrome 9mm",     price: 140, icon: "pistolChrome" },
+    { id: "pistol-silenced", cat: "weapon", name: "Susturuculu",   enName: "Silenced 9mm",   price: 160, icon: "pistolSilenced" },
+    { id: "pistol-crimson",  cat: "weapon", name: "Kırmızı Mafya", enName: "Crimson Enforcer",price: 185, icon: "pistolCrimson" },
+    { id: "pistol-laser",    cat: "weapon", name: "Lazer Tabanca", enName: "Laser Pistol",   price: 210, icon: "pistolLaser" },
+    { id: "pistol-gold",     cat: "weapon", name: "Altın Tabanca", enName: "Golden Deagle",  price: 260, icon: "pistolGold" },
   ];
 
   const ICONS_SVG = {
@@ -463,15 +472,15 @@
       const bPrice = document.getElementById("buyItemPrice");
       const bHint = document.getElementById("buyItemHint");
       const bBtn = document.getElementById("buyConfirmBtn");
-      if (bText) bText.textContent = previewItem.name;
-      if (bTitle) bTitle.textContent = previewItem.name;
+      if (bText) bText.textContent = itemDisplayName(previewItem);
+      if (bTitle) bTitle.textContent = itemDisplayName(previewItem);
       if (bPrice) bPrice.textContent = previewItem.price;
       const canAfford = account.coins >= previewItem.price;
       if (bBtn) bBtn.disabled = !canAfford;
       if (bHint) {
         bHint.textContent = canAfford
-          ? "Hesabına eklenir ve tüm odalarda görünür"
-          : `${previewItem.price - account.coins} Pati Parası daha gerekli`;
+          ? (window.BatuI18n ? window.BatuI18n.t("buy_hint_ok", "Added to your account & visible in every room") : "Added to your account")
+          : `${previewItem.price - account.coins} ${window.BatuI18n ? window.BatuI18n.t("buy_hint_need", "more Paw Coins needed") : "more Paw Coins needed"}`;
       }
     } else {
       if (buyBar) buyBar.classList.remove("visible");
@@ -548,7 +557,7 @@
         syncCoinDisplays();
         if (window.patiAudio) window.patiAudio.playCoin();
         if (typeof window.showToast === "function") {
-          window.showToast(`${item.name} alındı ve takıldı!`);
+          window.showToast(isTrLang() ? `${itemDisplayName(item)} alındı ve takıldı!` : `${itemDisplayName(item)} purchased & equipped!`);
         }
       });
     }
@@ -589,23 +598,24 @@
   }
 
   function getSummaryText() {
-    const coat = (CAT_COATS[account.fur] || CAT_COATS.tabby).label;
+    const coatObj = CAT_COATS[account.fur] || CAT_COATS.tabby;
+    const coat = isTrLang() ? coatObj.label : coatObj.enLabel;
     const parts = [coat];
     if (account.equipped.hat && account.equipped.hat !== "hat-none") {
       const it = COSMETICS.find((c) => c.id === account.equipped.hat);
-      if (it) parts.push(it.name);
+      if (it) parts.push(itemDisplayName(it));
     }
     if (account.equipped.outfit && account.equipped.outfit !== "outfit-none") {
       const it = COSMETICS.find((c) => c.id === account.equipped.outfit);
-      if (it) parts.push(it.name);
+      if (it) parts.push(itemDisplayName(it));
     }
     if (account.equipped.weapon && account.equipped.weapon !== "weapon-none") {
       const it = COSMETICS.find((c) => c.id === account.equipped.weapon);
-      if (it) parts.push(it.name);
+      if (it) parts.push(itemDisplayName(it));
     }
     (account.equipped.acc || []).forEach((id) => {
       const it = COSMETICS.find((c) => c.id === id);
-      if (it) parts.push(it.name);
+      if (it) parts.push(itemDisplayName(it));
     });
     return parts.join(" · ");
   }
@@ -642,7 +652,10 @@
     },
     getPreviewItemName() {
       const it = COSMETICS.find((c) => c.id === ui.previewItemId);
-      return it ? it.name : "";
+      return it ? itemDisplayName(it) : "";
+    },
+    refreshLang() {
+      renderShop();
     },
   };
 })();

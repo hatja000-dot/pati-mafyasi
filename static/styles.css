@@ -2239,7 +2239,15 @@ input[type="text"]:focus, select:focus {
   border-radius: 0;
   border: none;
   box-shadow: none;
-  background: #1f3f52;
+  background: #020207;
+}
+#view-game .felt-arena::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 52%, rgba(2, 3, 9, 0.42) 84%, rgba(1, 1, 6, 0.72) 100%);
 }
 
 /* Floating Clean Top Game HUD (Zero heavy bar!) */

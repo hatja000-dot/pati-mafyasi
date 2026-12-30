@@ -150,22 +150,22 @@
 
               <div class="preview-banner" id="previewBanner">
                 <span id="previewBannerText"></span>
-                <button class="aso-hud-btn" id="clearPreviewBtn" type="button" style="padding:3px 10px;font-size:11.5px;">Kapat</button>
+                <button class="aso-hud-btn" id="clearPreviewBtn" type="button" style="padding:3px 10px;font-size:11.5px;" data-i18n="close_btn">Close</button>
               </div>
 
               <div class="stage-bottom-bar">
-                <div class="fur-picker" aria-label="Kedi türü">
-                  <span>Tüy</span>
-                  <button type="button" class="fur-dot active" data-fur="tabby" style="background:linear-gradient(135deg,#d6833c,#8a4818)" title="Tekir"></button>
-                  <button type="button" class="fur-dot" data-fur="tuxedo" style="background:linear-gradient(135deg,#1d222b 55%,#f2f4f8 55%)" title="Smokin"></button>
-                  <button type="button" class="fur-dot" data-fur="siamese" style="background:linear-gradient(135deg,#e9dcc6 55%,#523b2c 55%)" title="Siyam"></button>
-                  <button type="button" class="fur-dot" data-fur="british" style="background:#6d7888" title="British Gri"></button>
-                  <button type="button" class="fur-dot" data-fur="van" style="background:#f5f6fa" title="Van Kedisi"></button>
+                <div class="fur-picker" aria-label="Cat coat">
+                  <span data-i18n="fur_label">Fur</span>
+                  <button type="button" class="fur-dot active" data-fur="tabby" style="background:linear-gradient(135deg,#d6833c,#8a4818)" title="Tabby"></button>
+                  <button type="button" class="fur-dot" data-fur="tuxedo" style="background:linear-gradient(135deg,#1d222b 55%,#f2f4f8 55%)" title="Tuxedo"></button>
+                  <button type="button" class="fur-dot" data-fur="siamese" style="background:linear-gradient(135deg,#e9dcc6 55%,#523b2c 55%)" title="Siamese"></button>
+                  <button type="button" class="fur-dot" data-fur="british" style="background:#6d7888" title="British Shorthair"></button>
+                  <button type="button" class="fur-dot" data-fur="van" style="background:#f5f6fa" title="Turkish Van"></button>
                 </div>
 
                 <div class="inline-name-box">
-                  <label for="input-name">ADIN</label>
-                  <input id="input-name" class="inline-name-input" type="text" maxlength="18" value="Batu" placeholder="Lakabın" autocomplete="off" />
+                  <label for="input-name" data-i18n="your_name_label">NAME</label>
+                  <input id="input-name" class="inline-name-input" type="text" maxlength="18" value="Batu" placeholder="Nickname" data-i18n-placeholder="nickname_ph" autocomplete="off" />
                 </div>
               </div>
             </div>
@@ -174,15 +174,15 @@
               <div class="shop-top-area">
                 <div class="shop-header">
                   <div class="mode-switch" role="tablist">
-                    <button class="mode-switch-btn active" data-panel-mode="shop" type="button">Mağaza</button>
-                    <button class="mode-switch-btn" data-panel-mode="wardrobe" type="button">Dolabım</button>
+                    <button class="mode-switch-btn active" data-panel-mode="shop" type="button" data-i18n="tab_shop">Shop</button>
+                    <button class="mode-switch-btn" data-panel-mode="wardrobe" type="button" data-i18n="tab_wardrobe">Wardrobe</button>
                   </div>
 
                   <div class="cat-tabs" role="tablist">
-                    <button class="cat-btn active" data-cat="hat" type="button">Şapka</button>
-                    <button class="cat-btn" data-cat="outfit" type="button">Kıyafet</button>
-                    <button class="cat-btn" data-cat="acc" type="button">Aksesuar</button>
-                    <button class="cat-btn" data-cat="weapon" type="button">Silah</button>
+                    <button class="cat-btn active" data-cat="hat" type="button" data-i18n="cat_hat">Hats</button>
+                    <button class="cat-btn" data-cat="outfit" type="button" data-i18n="cat_outfit">Outfits</button>
+                    <button class="cat-btn" data-cat="acc" type="button" data-i18n="cat_acc">Gear</button>
+                    <button class="cat-btn" data-cat="weapon" type="button" data-i18n="cat_weapon">Pistols</button>
                   </div>
                 </div>
 
@@ -196,16 +196,16 @@
                     <small id="buyItemHint"></small>
                   </div>
                   <button class="btn-buy-sm" id="buyConfirmBtn" type="button">
-                    SATIN AL
+                    <span data-i18n="buy_btn">BUY</span>
                     <svg class="paw-coin-svg" width="18" height="18"><use href="#icon-paw-coin" /></svg>
                     <span id="buyItemPrice">0</span>
                   </button>
                 </div>
 
                 <div class="shop-footer">
-                  <button type="button" id="btn-step2-back" class="aso-btn-sec" style="padding:10px 18px;font-size:17px;">GERİ</button>
+                  <button type="button" id="btn-step2-back" class="aso-btn-sec" style="padding:10px 18px;font-size:17px;" data-i18n="back_btn">BACK</button>
                   <button type="button" id="btn-step2-next" class="aso-btn-play" style="padding:10px 28px;font-size:20px;">
-                    MASAYA GEÇ
+                    <span data-i18n="go_table_btn">GO TO TABLE</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                   </button>
                 </div>
@@ -221,36 +221,36 @@
         <div id="home-step-3" class="home-step-pane">
           <div class="aso-step3-panel">
             <div class="aso-step3-head">
-              <h2 class="aso-step3-title">MASA KUR VEYA KATIL</h2>
+              <h2 class="aso-step3-title" data-i18n="step3_title">HOST OR JOIN A TABLE</h2>
               <div id="step3-player-pass" class="aso-pass-pill"></div>
             </div>
 
             <div class="aso-split-grid">
               <div class="aso-option-card">
                 <div>
-                  <h3 id="home-create-title">PATİ MAFYASI</h3>
-                  <p>Yeni çok oyunculu oda aç, bot ekle veya arkadaşlarını davet et.</p>
+                  <h3 id="home-create-title" data-i18n="title_pm">PAW MAFIA</h3>
+                  <p data-i18n="step3_create_desc">Open a multiplayer room, add AI bots, or invite friends with a link.</p>
                 </div>
-                <button id="btn-create-room" class="aso-btn-play" type="button" style="width:100%;">
-                  LOBİ KUR
+                <button id="btn-create-room" class="aso-btn-play" type="button" style="width:100%;" data-i18n="btn_create_lobby">
+                  CREATE LOBBY
                 </button>
               </div>
 
               <div class="aso-option-card">
                 <div>
-                  <h3>ODAYA KATIL</h3>
-                  <p>Arkadaşının paylaştığı 4 harfli oda kodunu girip masaya bağlan.</p>
+                  <h3 data-i18n="step3_join_title">JOIN ROOM</h3>
+                  <p data-i18n="step3_join_desc">Enter the 4-letter room code shared by your friend to join the table.</p>
                 </div>
                 <div class="aso-code-row">
-                  <input id="input-room-code" type="text" maxlength="6" placeholder="KOD" class="aso-code-input" />
-                  <button id="btn-join-room" class="aso-btn-play" type="button" style="padding:11px 22px;font-size:20px;">KATIL</button>
+                  <input id="input-room-code" type="text" maxlength="6" placeholder="CODE" data-i18n-placeholder="code_ph" class="aso-code-input" />
+                  <button id="btn-join-room" class="aso-btn-play" type="button" style="padding:11px 22px;font-size:20px;" data-i18n="btn_join">JOIN</button>
                 </div>
               </div>
             </div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-              <button type="button" id="btn-step3-back" class="aso-btn-sec" style="padding:10px 18px;font-size:17px;">GERİ</button>
-              <button id="btn-open-rules-home" class="aso-hud-btn" type="button">Kurallar</button>
+              <button type="button" id="btn-step3-back" class="aso-btn-sec" style="padding:10px 18px;font-size:17px;" data-i18n="back_btn">BACK</button>
+              <button id="btn-open-rules-home" class="aso-hud-btn" type="button" data-i18n="rules_btn">Rules</button>
             </div>
           </div>
         </div>
@@ -264,12 +264,12 @@
       <div class="lobby-shell">
         <div class="lobby-top">
           <div>
-            <h1 id="lobby-game-title" class="lobby-title">PATİ MAFYASI</h1>
+            <h1 id="lobby-game-title" class="lobby-title" data-i18n="title_pm">PAW MAFIA</h1>
           </div>
           <div class="room-code-card">
-            <span class="muted small">ODA</span>
+            <span class="muted small" data-i18n="lobby_room_label">ROOM</span>
             <div id="lobby-room-code" class="room-code-big">----</div>
-            <button id="btn-copy-invite" class="btn btn-sm btn-gold">📋 Kopyala</button>
+            <button id="btn-copy-invite" class="btn btn-sm btn-gold" data-i18n="btn_copy">📋 Copy</button>
           </div>
         </div>
 
@@ -277,34 +277,34 @@
 
         <!-- Lobby Game Switcher -->
         <div class="panel lobby-mode-bar">
-          <strong>🎮 Oyun</strong>
+          <strong data-i18n="lobby_game_label">🎮 Game</strong>
           <div id="lobby-mode-switcher" class="lobby-mode-pills"></div>
         </div>
 
         <div class="lobby-grid">
           <div class="panel">
             <div class="panel-header">
-              <h2><span id="lobby-players-heading">Oyuncular</span> (<span id="lobby-player-count">0</span>/<span id="lobby-max-players">8</span>)</h2>
+              <h2><span id="lobby-players-heading" data-i18n="lobby_players_heading">Players</span> (<span id="lobby-player-count">0</span>/<span id="lobby-max-players">8</span>)</h2>
               <span id="lobby-min-badge" class="pill">4–8</span>
             </div>
             <div id="lobby-players-list" class="lobby-players"></div>
 
             <div id="lobby-host-controls" class="host-controls hidden">
-              <button id="btn-add-bot" class="btn btn-emerald">🤖 Bot Ekle</button>
-              <button id="btn-start-game" class="btn btn-gold btn-lg">🚀 Başlat</button>
+              <button id="btn-add-bot" class="btn btn-emerald" data-i18n="add_bot">+ Add Bot</button>
+              <button id="btn-start-game" class="btn btn-gold btn-lg" data-i18n="start_game">Start Game</button>
             </div>
-            <div id="lobby-guest-wait" class="guest-wait hidden">
-              Kurucu bekleniyor...
+            <div id="lobby-guest-wait" class="guest-wait hidden" data-i18n="lobby_waiting">
+              Waiting for host to start...
             </div>
           </div>
 
           <div class="panel">
-            <h2>⚙️ Ayarlar</h2>
+            <h2 data-i18n="lobby_settings_heading">⚙️ Room Settings</h2>
 
             <!-- Pati Mafyası Settings -->
             <div id="lobby-settings-pati_mafyasi" class="game-settings-group">
               <div class="setting-row">
-                <strong>Özel Güçler</strong>
+                <strong data-i18n="special_powers_label">Special Role Cards</strong>
                 <label class="switch">
                   <input id="toggle-powers" type="checkbox" checked />
                   <span class="slider"></span>
@@ -315,7 +315,7 @@
             <!-- HavPoly (Dog Monopoly) Settings -->
             <div id="lobby-settings-havpoly" class="game-settings-group hidden">
               <div class="setting-row">
-                <strong>Başlangıç</strong>
+                <strong data-i18n="lobby_starting_cash">Starting Cash</strong>
                 <select id="hp-setting-cash" class="hp-select-sm">
                   <option value="1000">1.000 🦴</option>
                   <option value="1500" selected>1.500 🦴</option>
@@ -324,14 +324,14 @@
                 </select>
               </div>
               <div class="setting-row">
-                <strong>Açık Artırma</strong>
+                <strong data-i18n="lobby_auctions">Auctions</strong>
                 <label class="switch">
                   <input id="hp-setting-auctions" type="checkbox" checked />
                   <span class="slider"></span>
                 </label>
               </div>
               <div class="setting-row">
-                <strong>Hızlı Mod</strong>
+                <strong data-i18n="lobby_fast_mode">Fast Mode</strong>
                 <label class="switch">
                   <input id="hp-setting-fast" type="checkbox" />
                   <span class="slider"></span>
@@ -339,12 +339,12 @@
               </div>
             </div>
 
-            <div class="divider"><span>KARAKTER</span></div>
+            <div class="divider"><span data-i18n="lobby_character_divider">CHARACTER</span></div>
             <div id="lobby-avatar-picker" class="avatar-grid compact"></div>
 
             <div class="lobby-actions-bottom">
-              <button id="btn-open-rules-lobby" class="btn btn-ghost">📖 Kurallar</button>
-              <button id="btn-leave-room" class="btn btn-danger-outline">🚪 Çık</button>
+              <button id="btn-open-rules-lobby" class="btn btn-ghost" data-i18n="lobby_rules_btn">📖 Rules</button>
+              <button id="btn-leave-room" class="btn btn-danger-outline" data-i18n="lobby_leave_btn">🚪 Leave</button>
             </div>
           </div>
         </div>

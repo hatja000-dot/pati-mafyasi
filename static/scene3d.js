@@ -182,7 +182,7 @@
     return tex;
   }
 
-  // Custom GLSL Shaders: Volumetric Casino Light Cone + Swirling Bar Haze
+  // Custom GLSL Shader: Cinematic Volumetric Overhead God-Ray & Drifting Cigar Smoke Cone
   function createVolumetricBeamShader(THREE) {
     return new THREE.ShaderMaterial({
       transparent: true,
@@ -191,8 +191,8 @@
       side: THREE.DoubleSide,
       uniforms: {
         uTime: { value: 0 },
-        uColor: { value: new THREE.Color(0xffd480) },
-        uIntensity: { value: 0.2 },
+        uColor: { value: new THREE.Color(0xffcf78) },
+        uIntensity: { value: 0.24 },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -215,16 +215,36 @@
         varying vec3 vViewDir;
 
         void main() {
-          float edgeSoft = pow(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 1.75);
-          float verticalFade = smoothstep(0.0, 0.42, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
-          float w1 = sin(vUv.x * 12.566 + uTime * 0.32 + vUv.y * 4.2) * 0.5 + 0.5;
-          float w2 = cos(vUv.x * 18.850 - uTime * 0.24 - vUv.y * 5.8) * 0.5 + 0.5;
-          float wisps = 0.68 + 0.36 * (w1 * 0.6 + w2 * 0.4);
-          float alpha = edgeSoft * verticalFade * wisps * uIntensity;
-          gl_FragColor = vec4(uColor, alpha);
+          float fresnel = abs(dot(normalize(vNormalDir), normalize(vViewDir)));
+          float edgeSoft = pow(fresnel, 1.9);
+          float verticalFade = smoothstep(0.0, 0.36, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
+          float ray = 0.78 + 0.22 * sin(vUv.x * 37.699 + uTime * 0.14);
+          float w1 = sin(vUv.x * 12.566 + uTime * 0.28 + vUv.y * 4.6) * 0.5 + 0.5;
+          float w2 = cos(vUv.x * 18.850 - uTime * 0.22 - vUv.y * 6.2) * 0.5 + 0.5;
+          float w3 = sin(vUv.y * 9.0 - uTime * 0.35 + vUv.x * 6.283) * 0.5 + 0.5;
+          float smoke = 0.52 + 0.48 * (w1 * 0.45 + w2 * 0.35 + w3 * 0.20);
+          vec3 tint = mix(vec3(1.0, 0.78, 0.46), uColor, vUv.y);
+          float alpha = edgeSoft * verticalFade * smoke * ray * uIntensity;
+          gl_FragColor = vec4(tint, alpha);
         }
       `,
     });
+  }
+
+  // Soft radial optical-bloom sprite texture (zero post-processing cost, gorgeous neon & candlelight halos!)
+  function createSoftGlowTexture(THREE) {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
+    g.addColorStop(0.22, "rgba(255, 255, 255, 0.55)");
+    g.addColorStop(0.55, "rgba(255, 255, 255, 0.14)");
+    g.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
   }
 
   function createBarFogShader(THREE, tintHex) {
@@ -848,9 +868,9 @@
       const h = Math.max(240, this.container.clientHeight);
 
       this.scene = new THREE.Scene();
-      // Deep smoky noir speakeasy neon-casino bar atmosphere (dark, moody, zero washed-out AI glow!)
-      this.scene.background = new THREE.Color(0x05060c);
-      this.scene.fog = new THREE.FogExp2(0x070812, 0.038);
+      // Deep moody dark noir underground speakeasy atmosphere (high contrast, zero washed-out glow!)
+      this.scene.background = new THREE.Color(0x020207);
+      this.scene.fog = new THREE.FogExp2(0x04040b, 0.044);
 
       this.camera = new THREE.PerspectiveCamera(this.cameraMode === "fps" ? this.fpsFov : 42, w / h, 0.08, 100);
 
@@ -865,35 +885,42 @@
       this.renderer.shadowMap.enabled = !isPerfMode;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.08;
+      this.renderer.toneMappingExposure = 1.04;
 
-      // Bake a moody noir neon-bar PMREM reflection environment so revolvers, brass, diamonds & eyes reflect warm amber + pink/cyan neon!
+      // Rich high-contrast noir PMREM reflection studio (overhead warm pool + vivid magenta/cyan neon tubes + amber bar strips!)
       try {
         const pmrem = new THREE.PMREMGenerator(this.renderer);
         const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(0x0b0d1a);
+        envScene.background = new THREE.Color(0x05060f);
         const overheadBulb = new THREE.Mesh(
-          new THREE.PlaneGeometry(16, 16),
-          new THREE.MeshBasicMaterial({ color: 0xffd996, side: THREE.DoubleSide })
+          new THREE.PlaneGeometry(14, 14),
+          new THREE.MeshBasicMaterial({ color: 0xffe0a0, side: THREE.DoubleSide })
         );
         overheadBulb.position.set(0, 10, 0);
         overheadBulb.rotation.x = Math.PI / 2;
         envScene.add(overheadBulb);
         const neonPinkPanel = new THREE.Mesh(
-          new THREE.PlaneGeometry(12, 6),
-          new THREE.MeshBasicMaterial({ color: 0xff2a85, side: THREE.DoubleSide })
+          new THREE.PlaneGeometry(14, 5),
+          new THREE.MeshBasicMaterial({ color: 0xff1f8a, side: THREE.DoubleSide })
         );
-        neonPinkPanel.position.set(-12, 4, -8);
-        neonPinkPanel.lookAt(0, 2, 0);
+        neonPinkPanel.position.set(-12, 4.5, -8);
+        neonPinkPanel.lookAt(0, 1.5, 0);
         envScene.add(neonPinkPanel);
         const neonCyanPanel = new THREE.Mesh(
-          new THREE.PlaneGeometry(12, 6),
-          new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide })
+          new THREE.PlaneGeometry(14, 5),
+          new THREE.MeshBasicMaterial({ color: 0x00eaff, side: THREE.DoubleSide })
         );
-        neonCyanPanel.position.set(12, 4, -8);
-        neonCyanPanel.lookAt(0, 2, 0);
+        neonCyanPanel.position.set(12, 4.5, -8);
+        neonCyanPanel.lookAt(0, 1.5, 0);
         envScene.add(neonCyanPanel);
-        this.scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+        const amberBarStrip = new THREE.Mesh(
+          new THREE.PlaneGeometry(16, 3),
+          new THREE.MeshBasicMaterial({ color: 0xff9d3b, side: THREE.DoubleSide })
+        );
+        amberBarStrip.position.set(0, 3.2, -13);
+        amberBarStrip.lookAt(0, 1.5, 0);
+        envScene.add(amberBarStrip);
+        this.scene.environment = pmrem.fromScene(envScene, 0.035).texture;
         pmrem.dispose();
       } catch (e) {
         // Fallback gracefully if PMREM unavailable
@@ -903,37 +930,38 @@
       this.canvas.className = "webgl-canvas";
       this.container.insertBefore(this.canvas, this.container.firstChild);
 
-      // Balanced full-quality noir tavern lighting: crisp soft shadows + pink/cyan neon + warm bar & foreground fill
-      const hemi = new THREE.HemisphereLight(0x524668, 0x26180f, 0.78);
+      // Dramatic dark noir speakeasy lighting: low smoky ambient + razor-crisp 2048px soft shadow overhead pool + rich neon rims!
+      const hemi = new THREE.HemisphereLight(0x3a2e56, 0x160c07, 0.48);
       this.scene.add(hemi);
 
-      const spot = new THREE.SpotLight(0xffe1a8, 3.65, 40, Math.PI / 2.85, 0.62, 1.12);
-      spot.position.set(0, 11.4, 0.8);
+      const spot = new THREE.SpotLight(0xffdca0, 4.35, 42, Math.PI / 3.05, 0.58, 1.15);
+      spot.position.set(0, 11.4, 0.7);
       spot.castShadow = !isPerfMode;
-      spot.shadow.mapSize.width = 1024;
-      spot.shadow.mapSize.height = 1024;
-      spot.shadow.bias = -0.0004;
+      spot.shadow.mapSize.width = 2048;
+      spot.shadow.mapSize.height = 2048;
+      spot.shadow.bias = -0.00035;
+      spot.shadow.normalBias = 0.02;
       this.scene.add(spot);
       this.tableSpotLight = spot;
 
-      // Colored neon bar spill lights from the back/side walls (rich magenta & cyan rim accents!)
-      const neonPinkLight = new THREE.PointLight(0xff2084, 2.0, 32);
-      neonPinkLight.position.set(-10.5, 5.2, -12.5);
+      // Colored neon bar spill lights from the back/side walls (deep magenta & electric cyan rim highlights!)
+      const neonPinkLight = new THREE.PointLight(0xff1a80, 2.35, 32);
+      neonPinkLight.position.set(-10.5, 5.4, -12.4);
       this.scene.add(neonPinkLight);
       this.neonPinkLight = neonPinkLight;
 
-      const neonCyanLight = new THREE.PointLight(0x00e5ff, 1.92, 32);
-      neonCyanLight.position.set(10.5, 5.2, -12.5);
+      const neonCyanLight = new THREE.PointLight(0x00e8ff, 2.25, 32);
+      neonCyanLight.position.set(10.5, 5.4, -12.4);
       this.scene.add(neonCyanLight);
       this.neonCyanLight = neonCyanLight;
 
-      const barAmberLight = new THREE.PointLight(0xff9b36, 1.45, 26);
-      barAmberLight.position.set(0, 4.4, -13.8);
+      const barAmberLight = new THREE.PointLight(0xff922b, 1.65, 24);
+      barAmberLight.position.set(0, 4.4, -13.6);
       this.scene.add(barAmberLight);
 
-      // Warm foreground fill so FPS cat paws & revolver gleam cleanly in the moody noir bar
-      this.fpsFillLight = new THREE.PointLight(0xffe4b5, 1.15, 12);
-      this.fpsFillLight.position.set(1.4, 3.4, 7.2);
+      // Focused moody foreground rim so FPS cat paws & revolver steel gleam against the dark shadows
+      this.fpsFillLight = new THREE.PointLight(0xffdfb0, 1.25, 11.5);
+      this.fpsFillLight.position.set(1.5, 3.3, 7.1);
       this.scene.add(this.fpsFillLight);
 
       this.playersGroup = new THREE.Group();
@@ -993,18 +1021,18 @@
 
       const floor = new THREE.Mesh(
         new THREE.CircleGeometry(34, 48),
-        new THREE.MeshStandardMaterial({ map: floorTex, color: 0xc9a382, roughness: 0.62, metalness: 0.08 })
+        new THREE.MeshStandardMaterial({ map: floorTex, color: 0x9c7b60, roughness: 0.48, metalness: 0.14, envMapIntensity: 0.9 })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = -2.2;
       floor.receiveShadow = true;
       this.scene.add(floor);
 
-      // Dark warm tavern brick walls enclosing the speakeasy bar
+      // Dark moody tavern brick walls enclosing the speakeasy bar
       const brickTex = createNoirBrickTexture(THREE);
       const barWall = new THREE.Mesh(
         new THREE.CylinderGeometry(20.5, 20.5, 15, 36, 1, true),
-        new THREE.MeshStandardMaterial({ map: brickTex, color: 0x9c8278, roughness: 0.90, side: THREE.BackSide })
+        new THREE.MeshStandardMaterial({ map: brickTex, color: 0x705a54, roughness: 0.92, side: THREE.BackSide })
       );
       barWall.position.y = 5.0;
       this.scene.add(barWall);
@@ -1293,6 +1321,7 @@
       });
 
       // Cozy round wooden side tables & chairs filling the dark side corners of the tavern
+      const glowSpriteTex = createSoftGlowTexture(THREE);
       const sideTableTopGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.14, 18);
       const sideTableLegGeo = new THREE.CylinderGeometry(0.12, 0.24, 1.65, 10);
       [
@@ -1304,21 +1333,33 @@
         top.position.y = 1.68;
         const leg = new THREE.Mesh(sideTableLegGeo, darkWoodMat);
         leg.position.y = 0.84;
-        // Little amber candle/lantern on each corner table so the dark edges glow warmly!
+        // Little amber candle/lantern + warm optical halo on each dark corner table!
         const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.24, 8), sconceGlowMat);
         candle.position.set(0.12, 1.86, -0.08);
-        tg.add(top, leg, candle);
+        const cHalo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: glowSpriteTex,
+            color: 0xffa040,
+            transparent: true,
+            opacity: 0.48,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        );
+        cHalo.scale.set(1.65, 1.65, 1);
+        cHalo.position.set(0.12, 2.02, -0.08);
+        tg.add(top, leg, candle, cHalo);
         this.scene.add(tg);
       });
 
       // ================================================================
-      // GLOWING NEON BAR SIGNS ON BACK & SIDE WALLS
+      // GLOWING NEON BAR SIGNS + OPTICAL BLOOM HALOS ON BACK & SIDE WALLS
       // ================================================================
       const neonSpecs = [
-        { title: "PATİ BAR", sub: "SPEAKEASY", color: "#ff3399", glow: "#ff1a75", angle: -Math.PI * 0.66, y: 6.4, w: 5.4, h: 2.7, flicker: true },
-        { title: "VIP POKER", sub: "CASINO LOUNGE", color: "#2be8ff", glow: "#00c8ff", angle: -Math.PI * 0.34, y: 6.4, w: 5.4, h: 2.7, flicker: false },
-        { title: "24/7 LOUNGE", sub: "NOIR CLUB", color: "#ffba3b", glow: "#ff9500", angle: Math.PI * 0.95, y: 5.8, w: 4.8, h: 2.4, flicker: false },
-        { title: "OPEN", sub: "MASALAR AÇIK", color: "#ff4255", glow: "#ff1e38", angle: -Math.PI * 0.05, y: 5.8, w: 4.4, h: 2.2, flicker: true },
+        { title: "PAW BAR", sub: "SPEAKEASY", color: "#ff3399", glow: "#ff1a75", hex: 0xff1f88, angle: -Math.PI * 0.66, y: 6.4, w: 5.4, h: 2.7, flicker: true },
+        { title: "VIP POKER", sub: "CASINO LOUNGE", color: "#2be8ff", glow: "#00c8ff", hex: 0x00e5ff, angle: -Math.PI * 0.34, y: 6.4, w: 5.4, h: 2.7, flicker: false },
+        { title: "24/7 LOUNGE", sub: "NOIR CLUB", color: "#ffba3b", glow: "#ff9500", hex: 0xffa826, angle: Math.PI * 0.95, y: 5.8, w: 4.8, h: 2.4, flicker: false },
+        { title: "OPEN", sub: "HIGH STAKES", color: "#ff4255", glow: "#ff1e38", hex: 0xff2b45, angle: -Math.PI * 0.05, y: 5.8, w: 4.4, h: 2.2, flicker: true },
       ];
 
       neonSpecs.forEach((spec) => {
@@ -1334,8 +1375,26 @@
         sign.position.set(Math.cos(spec.angle) * rad, spec.y, Math.sin(spec.angle) * rad);
         sign.lookAt(0, spec.y - 0.6, 0);
         this.scene.add(sign);
+
+        // Soft optical wall-wash bloom halo behind each neon sign (adds AAA noir bloom at ~0 GPU cost!)
+        const bloomMat = new THREE.MeshBasicMaterial({
+          map: glowSpriteTex,
+          color: spec.hex,
+          transparent: true,
+          opacity: 0.34,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false,
+        });
+        const bloomPlane = new THREE.Mesh(new THREE.PlaneGeometry(spec.w * 2.15, spec.h * 2.35), bloomMat);
+        const brad = 18.7;
+        bloomPlane.position.set(Math.cos(spec.angle) * brad, spec.y, Math.sin(spec.angle) * brad);
+        bloomPlane.lookAt(0, spec.y - 0.6, 0);
+        this.scene.add(bloomPlane);
+
         if (spec.flicker) {
           this.flickerNeonMeshes.push({ mesh: sign, mat, baseOpacity: 1.0 });
+          this.flickerNeonMeshes.push({ mesh: bloomPlane, mat: bloomMat, baseOpacity: 0.34 });
         }
       });
 
@@ -1391,10 +1450,10 @@
       footRail.position.y = -1.72;
       this.scene.add(footRail);
 
-      // Padded black leather casino rail + dark mahogany outer trim (enlarged table so every player's stash stays separate!)
+      // Padded black leather casino rail + dark mahogany outer trim (enlarged table with glossy neon rim reflection!)
       const leatherRail = new THREE.Mesh(
         new THREE.TorusGeometry(7.32, 0.44, 24, 72),
-        new THREE.MeshStandardMaterial({ color: 0x161215, roughness: 0.36, metalness: 0.14 })
+        new THREE.MeshStandardMaterial({ color: 0x110e12, roughness: 0.28, metalness: 0.18, envMapIntensity: 1.4 })
       );
       leatherRail.rotation.x = Math.PI / 2;
       leatherRail.position.y = 0.11;
@@ -1403,7 +1462,7 @@
 
       const woodSkirt = new THREE.Mesh(
         new THREE.CylinderGeometry(7.56, 7.38, 0.55, 64),
-        new THREE.MeshStandardMaterial({ color: 0x3a1c10, roughness: 0.38, metalness: 0.18 })
+        new THREE.MeshStandardMaterial({ color: 0x2a120a, roughness: 0.34, metalness: 0.22, envMapIntensity: 1.15 })
       );
       woodSkirt.position.y = -0.22;
       this.scene.add(woodSkirt);
@@ -1417,13 +1476,15 @@
       brassRing.position.y = 0.15;
       this.scene.add(brassRing);
 
-      // Deep closed emerald casino baize felt (kapalı yeşil — enlarged spacious table!)
+      // Deep dark-emerald casino baize felt with micro-woven wool bump texture!
       const felt = new THREE.Mesh(
         new THREE.CylinderGeometry(7.15, 7.15, 0.22, 72),
         new THREE.MeshStandardMaterial({
           map: this.textures.felt,
-          color: 0x9ab8a3,
-          roughness: 0.97,
+          bumpMap: this.textures.felt,
+          bumpScale: 0.015,
+          color: 0x7da389,
+          roughness: 0.94,
           metalness: 0.0,
         })
       );
@@ -1470,6 +1531,21 @@
       );
       lampBulb.position.set(0, 8.55, 0);
       this.scene.add(lampBulb);
+
+      const lampGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowSpriteTex,
+          color: 0xffd584,
+          transparent: true,
+          opacity: 0.58,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false,
+        })
+      );
+      lampGlow.scale.set(5.4, 5.4, 1);
+      lampGlow.position.set(0, 8.45, 0);
+      this.scene.add(lampGlow);
 
       // ================================================================
       // LIGHTWEIGHT VOLUMETRIC OVERHEAD SPOTLIGHT BEAM (zero heavy FBM overdraw!)
